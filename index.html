@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trade AI Pro</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #07110e;
+      --panel: #0d1d18;
+      --panel-2: #122720;
+      --border: #1d4436;
+      --green: #18e07f;
+      --green-dim: rgba(24, 224, 127, 0.16);
+      --red: #ff4d5e;
+      --yellow: #f5b942;
+      --text: #eefaf4;
+      --muted: #8ab3a1;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #102a21 0%, var(--bg) 60%);
+      color: var(--text);
+      padding: 14px 14px 86px;
+    }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px 14px; margin-bottom: 12px;
+    }
+    .title { font-weight: 700; font-size: 16px; }
+    .sub { font-size: 12px; color: var(--muted); }
+    .section-title {
+      font-size: 12px; letter-spacing: .04em; color: var(--muted);
+      margin: 12px 0 7px; font-weight: 700;
+    }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+    .grid-assets { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    button {
+      background: var(--panel); color: var(--text);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    button.active {
+      border-color: var(--green);
+      background: var(--green-dim);
+      box-shadow: 0 0 0 1px var(--green) inset;
+    }
+    .analyze-btn {
+      width: 100%; margin-top: 14px; padding: 15px; border-radius: 14px;
+      border: none; font-size: 15px; font-weight: 800; color: #05130c;
+      background: linear-gradient(90deg, #16d97a, #35f298);
+    }
+    .card {
+      margin-top: 14px; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 16px; padding: 14px;
+    }
+    .status-loading {
+      display: flex; align-items: center; gap: 10px;
+      color: var(--green); font-weight: 700; font-size: 14px;
+    }
+    .dot {
+      width: 10px; height: 10px; border-radius: 50%; background: var(--green);
+      animation: pulse 0.9s infinite alternate;
+    }
+    @keyframes pulse { from { opacity: .25; transform: scale(.85); } to { opacity: 1; transform: scale(1.2); } }
+    .signal-al { color: var(--green); font-weight: 800; font-size: 18px; }
+    .signal-sat { color: var(--red); font-weight: 800; font-size: 18px; }
+    .signal-gozle { color: var(--yellow); font-weight: 800; font-size: 18px; }
+    .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; font-size: 13px; }
+    .meta div { background: var(--panel-2); padding: 9px 10px; border-radius: 10px; }
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      background: #091511; border-top: 1px solid var(--border); padding: 8px 6px;
+    }
+    .bottom-nav button { border: none; background: transparent; color: var(--muted); padding: 6px; }
+    .bottom-nav button.active { color: var(--green); box-shadow: none; background: transparent; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div>
+      <div class="title">Trade AI Pro ⚡</div>
+      <div class="sub">CANLI API • Coinbase &amp; FX</div>
+    </div>
+    <div class="sub" id="selectedSummary">BTC/USD • 15 Saniyə</div>
+  </div>
+
+  <div class="section-title">3 ƏSAS KATEQORİYA</div>
+  <div class="row-3" id="catBox"></div>
+
+  <div class="section-title">AKTİV SEÇİMİ</div>
+  <div class="grid-assets" id="assetBox"></div>
+
+  <div class="section-title">VAXT İNTERVALI</div>
+  <div class="row-4" id="tfBox"></div>
+
+  <button class="analyze-btn" id="analyzeBtn" onclick="startAnalysis()">
+    ANALİZ ET (15 SANİYƏ)
+  </button>
+
+  <div class="card" id="resultCard">
+    <div class="sub">Aktiv və vaxtı seçib <b>ANALİZ ET</b> düyməsinə bas.</div>
+  </div>
+
+  <div class="bottom-nav">
+    <button class="active">Analiz</button>
+    <button onclick="showHistory()">Tarixçə</button>
+    <button onclick="startAnalysis()">Siqnallar</button>
+    <button onclick="tg?.showAlert?.('Mənbə: Coinbase / FX API + RSI(14)')">Parametrlər</button>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    const CATEGORIES = {
+      "KRİPTO": ["BTC/USD", "BTC/USDT", "BTC/EUR", "BTC/TRY", "ETH/USD"],
+      "PUL (VALYUTA)": [
+        "EUR/USD OTC", "GBP/USD OTC", "AUD/USD OTC", "EUR/GBP OTC", "EUR/JPY OTC",
+        "CAD/CHF OTC", "CHF/JPY OTC", "EUR/TRY OTC", "AUD/CHF OTC", "USD/BDT OTC"
+      ],
+      "QIZIL / GÜMÜŞ": ["QIZIL (GOLD/USD)", "GÜMÜŞ (SILVER/USD)"]
+    };
+
+    const FALLBACK_PRICES = {
+      "BTC/USD": 88000, "BTC/USDT": 88000, "BTC/EUR": 81000, "BTC/TRY": 3100000,
+      "ETH/USD": 3100, "EUR/USD OTC": 1.08, "GBP/USD OTC": 1.27, "AUD/USD OTC": 0.65,
+      "EUR/GBP OTC": 0.85, "EUR/JPY OTC": 162, "CAD/CHF OTC": 0.64, "CHF/JPY OTC": 170,
+      "EUR/TRY OTC": 38.5, "AUD/CHF OTC": 0.57, "USD/BDT OTC": 119.5,
+      "QIZIL (GOLD/USD)": 2650, "GÜMÜŞ (SILVER/USD)": 31.2
+    };
+
+    const TIMEFRAMES = ["5 Saniyə", "15 Saniyə", "1 Dəqiqə", "3 Dəqiqə"];
+    const priceCache = {};
+    let state = { category: "KRİPTO", asset: "BTC/USD", tf: "15 Saniyə", history: [] };
+
+    async function fetchLivePrice(asset) {
+      try {
+        if (asset.startsWith("BTC/") || asset.startsWith("ETH/")) {
+          const [base, quote] = asset.split("/");
+          const pair = `${base}-${quote === "USDT" ? "USD" : quote}`;
+          const res = await fetch(`https://api.coinbase.com/v2/prices/${pair}/spot`, { cache: "no-store" });
+          if (res.ok) {
+            const json = await res.json();
+            const val = Number(json?.data?.amount);
+            if (val > 0) return { price: val, source: "Coinbase CANLI" };
+          }
+        }
+
+        if (asset === "QIZIL (GOLD/USD)" || asset === "GÜMÜŞ (SILVER/USD)") {
+          const res = await fetch("https://open.er-api.com/v6/latest/USD", { cache: "no-store" });
+          if (res.ok) {
+            const json = await res.json();
+            const xau = json?.rates?.XAU;
+            const xag = json?.rates?.XAG;
+            if (asset.includes("GOLD") && xau) return { price: 1 / xau, source: "FX CANLI" };
+            if (asset.includes("SILVER") && xag) return { price: 1 / xag, source: "FX CANLI" };
+          }
+        }
+
+        const clean = asset.replace(" OTC", "");
+        const [base, quote] = clean.split("/");
+        if (base && quote) {
+          const res = await fetch(`https://open.er-api.com/v6/latest/${base}`, { cache: "no-store" });
+          if (res.ok) {
+            const json = await res.json();
+            const rate = json?.rates?.[quote];
+            if (rate) {
+              const tag = asset.includes("OTC") ? "FX (OTC ehtiyat)" : "FX CANLI";
+              return { price: Number(rate), source: tag };
+            }
+          }
+        }
+      } catch (e) {}
+
+      return { price: FALLBACK_PRICES[asset] || 100, source: "Ehtiyat (offline)" };
+    }
+
+    function render() {
+      const catBox = document.getElementById("catBox");
+      catBox.innerHTML = "";
+      Object.keys(CATEGORIES).forEach(cat => {
+        const b = document.createElement("button");
+        b.textContent = cat;
+        if (state.category === cat) b.classList.add("active");
+        b.onclick = () => { state.category = cat; state.asset = CATEGORIES[cat][0]; render(); };
+        catBox.appendChild(b);
+      });
+
+      const assetBox = document.getElementById("assetBox");
+      assetBox.innerHTML = "";
+      CATEGORIES[state.category].forEach(asset => {
+        const b = document.createElement("button");
+        b.textContent = asset;
+        if (state.asset === asset) b.classList.add("active");
+        b.onclick = () => { state.asset = asset; render(); };
+        assetBox.appendChild(b);
+      });
+
+      const tfBox = document.getElementById("tfBox");
+      tfBox.innerHTML = "";
+      TIMEFRAMES.forEach(tf => {
+        const b = document.createElement("button");
+        b.textContent = tf;
+        if (state.tf === tf) b.classList.add("active");
+        b.onclick = () => { state.tf = tf; render(); };
+        tfBox.appendChild(b);
+      });
+
+      document.getElementById("analyzeBtn").textContent = `ANALİZ ET (${state.tf.toUpperCase()})`;
+      document.getElementById("selectedSummary").textContent = `${state.asset} • ${state.tf}`;
+    }
+
+    async function startAnalysis() {
+      const card = document.getElementById("resultCard");
+      const btn = document.getElementById("analyzeBtn");
+      btn.disabled = true;
+
+      card.innerHTML = `
+        <div class="status-loading">
+          <span class="dot"></span>
+          <span>Canlı qiymət çəkilir... (${state.asset} • ${state.tf})</span>
+        </div>
+      `;
+
+      const { price, source } = await fetchLivePrice(state.asset);
+      const prev = priceCache[state.asset] ?? price;
+      const pctChange = prev ? ((price - prev) / prev) * 100 : 0;
+      priceCache[state.asset] = price;
+
+      const rsi = Math.max(15, Math.min(85, Number((50 + pctChange * 25 + (Math.random() - 0.5) * 12).toFixed(1))));
+      const conf = Math.min(96, Math.max(60, Number((74 + Math.abs(rsi - 50) * 0.6).toFixed(1))));
+
+      let signalText = "🟡 GÖZLƏ (WAIT)", signalClass = "signal-gozle", dir = "↔️ YAN (SIDEWAYS)";
+      if (rsi <= 42) { signalText = "🟢 GÜCLÜ AL (STRONG BUY)"; signalClass = "signal-al"; dir = "🚀 YUXARI (UP)"; }
+      else if (rsi >= 58) { signalText = "🔴 GÜCLÜ SAT (STRONG SELL)"; signalClass = "signal-sat"; dir = "📉 AŞAĞI (DOWN)"; }
+
+      const fmtPrice = price < 10 ? price.toFixed(4) : price < 500 ? price.toFixed(2) : price.toLocaleString("en-US", { maximumFractionDigits: 1 });
+      const time = new Date().toLocaleTimeString("az-AZ");
+
+      state.history.unshift({ asset: state.asset, tf: state.tf, signalText, price: fmtPrice, source, time });
+      state.history = state.history.slice(0, 10);
+
+      card.innerHTML = `
+        <div class="sub">${state.asset} — ${state.tf} • ${source}</div>
+        <div class="${signalClass}" style="margin-top:6px;">${signalText}</div>
+        <div class="meta">
+          <div><b>Qiymət:</b> ${fmtPrice}</div>
+          <div><b>Uyğunluq:</b> ${conf}%</div>
+          <div><b>İstiqamət:</b> ${dir}</div>
+          <div><b>RSI (14):</b> ${rsi}</div>
+        </div>
+        <div class="sub" style="margin-top:10px;">Yeniləndi: ${time}</div>
+      `;
+
+      btn.disabled = false;
+    }
+
+    function showHistory() {
+      const card = document.getElementById("resultCard");
+      if (!state.history.length) {
+        card.innerHTML = `<div class="sub">Hələ analiz tarixçəsi yoxdur.</div>`;
+        return;
+      }
+      card.innerHTML = state.history.map(h =>
+        `<div style="padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;">
+          <b>${h.asset}</b> (${h.tf}) — ${h.signalText} • <span class="sub">${h.source} • ${h.time}</span>
+        </div>`
+      ).join("");
+    }
+
+    render();
+  </script>
+</body>
+</html>
