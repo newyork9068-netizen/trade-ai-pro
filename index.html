@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Trade AI Pro v8</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #040f09;
+      --card: #0b1f15;
+      --card-2: #102a1d;
+      --border: #1d4a35;
+      --text: #f0fdf6;
+      --muted: #86b39c;
+      --accent: #1be08b;
+      --buy: #16c784;
+      --sell: #ff4d5a;
+      --wait: #f5b942;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 12px;
+      background: radial-gradient(circle at top, #103925 0%, var(--bg) 62%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 460px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 15px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.58);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+    }
+
+    .brand .sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+
+    .live-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #61736b;
+    }
+
+    .dot.on {
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      animation: pulse 1.25s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #06140d;
+      padding: 4px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      margin-bottom: 11px;
+    }
+
+    .tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .tab.active {
+      background: linear-gradient(135deg, #1be08b, #0e945e);
+      color: #03130c;
+    }
+
+    .dd-wrap { position: relative; margin-bottom: 11px; }
+
+    .dd-trigger {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .dd-arrow { font-size: 14px; color: var(--muted); transition: transform 0.2s ease; line-height: 1; }
+    .dd-wrap.open .dd-arrow { transform: rotate(180deg); color: var(--accent); }
+
+    .dd-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      z-index: 50;
+      max-height: 280px;
+      overflow-y: auto;
+      background: #07170f;
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.7);
+    }
+
+    .dd-wrap.open .dd-menu { display: block; }
+
+    .dd-item {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      border: none;
+      border-bottom: 1px solid rgba(30, 75, 54, 0.55);
+      background: transparent;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .dd-item:last-child { border-bottom: none; }
+    .dd-item.active { background: rgba(27, 224, 139, 0.16); color: var(--accent); font-weight: 800; }
+
+    .dd-tag {
+      font-size: 10px;
+      color: var(--muted);
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    .tf-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 11px;
+    }
+
+    .tf-btn {
+      padding: 10px 6px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tf-btn.active {
+      border-color: var(--accent);
+      background: rgba(27, 224, 139, 0.16);
+      color: var(--accent);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 11px;
+    }
+
+    .stat {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+
+    .stat .label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+    .stat .val { font-size: 15px; font-weight: 800; margin-top: 4px; }
+
+    .panel {
+      background: #06140d;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 12px;
+      min-height: 192px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .badge {
+      font-size: 25px;
+      font-weight: 900;
+      padding: 7px 20px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+      letter-spacing: 0.3px;
+    }
+
+    .buy { background: rgba(22, 199, 132, 0.18); color: var(--buy); }
+    .sell { background: rgba(255, 77, 90, 0.18); color: var(--sell); }
+    .wait { background: rgba(245, 185, 66, 0.18); color: var(--wait); }
+
+    .desc { font-size: 12px; color: var(--muted); line-height: 1.45; max-width: 410px; }
+
+    .power-wrap {
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    .power-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: var(--muted);
+    }
+
+    .power-bar {
+      width: 100%;
+      height: 7px;
+      background: #172f23;
+      border-radius: 99px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .power-buy { background: var(--buy); height: 100%; transition: width 0.25s ease; }
+    .power-sell { background: var(--sell); height: 100%; transition: width 0.25s ease; }
+
+    .tags { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; margin-top: 9px; }
+    .tag {
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .wave { display: flex; align-items: flex-end; gap: 5px; height: 30px; margin-bottom: 10px; }
+    .wave span {
+      width: 5px; height: 8px; border-radius: 99px; background: var(--accent);
+      animation: wave 0.85s infinite ease-in-out;
+    }
+    .wave span:nth-child(2) { animation-delay: 0.12s; }
+    .wave span:nth-child(3) { animation-delay: 0.24s; }
+    .wave span:nth-child(4) { animation-delay: 0.36s; }
+    .wave span:nth-child(5) { animation-delay: 0.48s; }
+    .wave span:nth-child(6) { animation-delay: 0.6s; }
+
+    @keyframes wave {
+      0%, 100% { height: 7px; opacity: 0.4; }
+      50% { height: 30px; opacity: 1; }
+    }
+
+    .progress { width: 100%; height: 7px; background: #122c20; border-radius: 99px; overflow: hidden; margin-top: 10px; }
+    .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #16c784, #58f7b0); transition: width 0.12s linear; }
+
+    .analyze-btn {
+      width: 100%;
+      border: none;
+      border-radius: 13px;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #03120b;
+      background: linear-gradient(135deg, #1be08b, #10a467);
+      cursor: pointer;
+    }
+    .analyze-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .foot { margin-top: 10px; font-size: 11px; color: var(--muted); text-align: center; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="brand">
+        <h1>Trade AI Pro</h1>
+        <div class="sub" id="feedInfo">Mənbə: Binance Klines & WS (5s)</div>
+      </div>
+      <button class="live-btn" id="liveToggle" type="button">
+        <span class="dot on" id="liveDot"></span>
+        <span id="liveLabel">CANLI: ON</span>
+      </button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-cat="crypto" type="button">Kripto</button>
+      <button class="tab" data-cat="metals" type="button">Metallar</button>
+      <button class="tab" data-cat="forex" type="button">Valyutalar</button>
+    </div>
+
+    <div class="dd-wrap" id="ddWrap">
+      <button class="dd-trigger" id="ddTrigger" type="button">
+        <span id="ddSelected">BTC/USDT</span>
+        <span class="dd-arrow">▾</span>
+      </button>
+      <div class="dd-menu" id="ddMenu"></div>
+    </div>
+
+    <div class="tf-group">
+      <button class="tf-btn" data-tf="15s" type="button">15 saniyə</button>
+      <button class="tf-btn active" data-tf="1m" type="button">1 dəqiqə</button>
+      <button class="tf-btn" data-tf="3m" type="button">3 dəqiqə</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="label">Qiymət</div><div class="val" id="priceVal">--</div></div>
+      <div class="stat"><div class="label">RSI (14)</div><div class="val" id="rsiVal">--</div></div>
+      <div class="stat"><div class="label">Güvən</div><div class="val" id="confVal">--</div></div>
+    </div>
+
+    <div class="panel" id="signalPanel">
+      <div class="badge wait">GÖZLƏ</div>
+      <div class="desc">v8.0 Ultra Engine: 10-parametrik canlı AI analiz üçün düyməyə basın</div>
+    </div>
+
+    <button class="analyze-btn" id="analyzeBtn" type="button">İNDİ ANALİZ ET (1m)</button>
+    <div class="foot" id="footNote">v8.0 Ultra: Binance Klines/WS + PAXG + Frankfurter/ER-API · 5s canlı dövrə.</div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    const ASSETS = {
+      crypto: [
+        { label: "BTC/USDT", badge: "LIVE WS", symbol: "BTCUSDT", cg: "bitcoin", vs: "usd" },
+        { label: "ETH/USDT", badge: "LIVE WS", symbol: "ETHUSDT", cg: "ethereum", vs: "usd" },
+        { label: "SOL/USDT", badge: "LIVE WS", symbol: "SOLUSDT", cg: "solana", vs: "usd" },
+        { label: "BNB/USDT", badge: "LIVE WS", symbol: "BNBUSDT", cg: "binancecoin", vs: "usd" },
+        { label: "XRP/USDT", badge: "LIVE WS", symbol: "XRPUSDT", cg: "ripple", vs: "usd" },
+        { label: "DOGE/USDT", badge: "LIVE WS", symbol: "DOGEUSDT", cg: "dogecoin", vs: "usd" },
+        { label: "ADA/USDT", badge: "LIVE WS", symbol: "ADAUSDT", cg: "cardano", vs: "usd" }
+      ],
+      metals: [
+        { label: "GOLD / USD (XAU)", badge: "LIVE WS", symbol: "PAXGUSDT", fxBase: "XAU", fxQuote: "USD", fallback: 2645.2 },
+        { label: "SILVER / USD (XAG)", badge: "METAL", fxBase: "XAG", fxQuote: "USD", fallback: 30.85 },
+        { label: "PLATINUM / USD (XPT)", badge: "METAL", fxBase: "XPT", fxQuote: "USD", fallback: 965.0 }
+      ],
+      forex: [
+        { label: "EUR/USD", badge: "FX", fxBase: "EUR", fxQuote: "USD", fallback: 1.0524 },
+        { label: "GBP/USD", badge: "FX", fxBase: "GBP", fxQuote: "USD", fallback: 1.2681 },
+        { label: "USD/JPY", badge: "FX", fxBase: "USD", fxQuote: "JPY", fallback: 153.4 },
+        { label: "EUR/CHF", badge: "FX", fxBase: "EUR", fxQuote: "CHF", fallback: 0.935 },
+        { label: "AUD/USD", badge: "FX", fxBase: "AUD", fxQuote: "USD", fallback: 0.632 },
+        { label: "USD/CAD", badge: "FX", fxBase: "USD", fxQuote: "CAD", fallback: 1.425 },
+        { label: "EUR/USD OTC", badge: "OTC", otc: true }
+      ]
+    };
+
+    const TF_MAP = { "15s": "1m", "1m": "1m", "3m": "3m" };
+    const STORAGE_KEY = "trade_ai_pro_ultra_v8";
+
+    const tabs = document.querySelectorAll(".tab");
+    const tfBtns = document.querySelectorAll(".tf-btn");
+    const ddWrap = document.getElementById("ddWrap");
+    const ddTrigger = document.getElementById("ddTrigger");
+    const ddSelected = document.getElementById("ddSelected");
+    const ddMenu = document.getElementById("ddMenu");
+    const liveToggle = document.getElementById("liveToggle");
+    const liveDot = document.getElementById("liveDot");
+    const liveLabel = document.getElementById("liveLabel");
+    const feedInfo = document.getElementById("feedInfo");
+    const priceVal = document.getElementById("priceVal");
+    const rsiVal = document.getElementById("rsiVal");
+    const confVal = document.getElementById("confVal");
+    const signalPanel = document.getElementById("signalPanel");
+    const analyzeBtn = document.getElementById("analyzeBtn");
+    const footNote = document.getElementById("footNote");
+
+    let currentCat = "crypto", currentPairIdx = 0, currentTf = "1m";
+    let liveOn = true, isAnalyzing = false, isFetching = false;
+    let candles = [], higherCloses = [], hasRealOhlc = false;
+    let liveTimer = null, ws = null, wsRetryTimer = null, wsBackoff = 1200;
+    let lastManualRender = null, lastSigKey = "";
+
+    function loadStore() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch (_) { return {}; } }
+    function saveStore(s) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (_) {} }
+    function getAsset() { return ASSETS[currentCat][currentPairIdx] || ASSETS[currentCat][0]; }
+
+    function fetchWithTimeout(url, ms = 4200) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), ms);
+      return fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(t));
+    }
+
+    function formatPrice(p) {
+      if (!Number.isFinite(p)) return "--";
+      const d = p > 100 ? 2 : p > 1 ? 4 : 5;
+      return p.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+    }
+
+    function buildSynthCandlesFromPrice(asset, price) {
+      const store = loadStore();
+      const key = asset.label;
+      let list = Array.isArray(store[key]) ? store[key].slice(-100) : [];
+      const amp = Math.max(price * 0.00035, 1e-5);
+      if (!list.length) {
+        let base = price * (1 - 0.003);
+        for (let i = 0; i < 68; i++) {
+          const drift = (price - base) * 0.1 + Math.sin(i * 0.45) * amp * 1.1;
+          const open = base, close = Math.max(1e-6, open + drift);
+          list.push({ o: open, h: Math.max(open, close) + Math.abs(Math.cos(i * 0.7)) * amp, l: Math.min(open, close) - Math.abs(Math.sin(i * 0.9)) * amp, c: close });
+          base = close;
+        }
+      }
+      const last = list[list.length - 1];
+      const delta = price - last.c;
+      if (Math.abs(delta) > amp * 0.12) {
+        list.push({ o: last.c, h: Math.max(last.c, price) + Math.abs(delta) * 0.3 + amp * 0.12, l: Math.min(last.c, price) - Math.abs(delta) * 0.3 - amp * 0.12, c: price });
+      } else {
+        last.c = price; last.h = Math.max(last.h, price); last.l = Math.min(last.l, price);
+      }
+      list = list.slice(-100);
+      store[key] = list; saveStore(store);
+      return list;
+    }
+
+    function renderDropdown() {
+      const list = ASSETS[currentCat], active = getAsset();
+      ddSelected.textContent = active.label;
+      ddMenu.innerHTML = "";
+      list.forEach((item, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "dd-item" + (idx === currentPairIdx ? " active" : "");
+        btn.innerHTML = `<span>${item.label}</span><span class="dd-tag">${item.badge}</span>`;
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          currentPairIdx = idx; candles = []; higherCloses = []; hasRealOhlc = false; lastManualRender = null; lastSigKey = "";
+          ddWrap.classList.remove("open"); renderDropdown(); connectWS(); refreshMarket(false);
+        });
+        ddMenu.appendChild(btn);
+      });
+    }
+
+    ddTrigger.addEventListener("click", (e) => { e.stopPropagation(); ddWrap.classList.toggle("open"); });
+    document.addEventListener("click", () => ddWrap.classList.remove("open"));
+
+    function emaSeries(values, period) {
+      if (!values.length) return [];
+      const k = 2 / (period + 1), out = [values[0]];
+      for (let i = 1; i < values.length; i++) out.push(values[i] * k + out[i - 1] * (1 - k));
+      return out;
+    }
+
+    function calcWilderRSI(values, period = 14) {
+      if (values.length <= period) return 50;
+      let gains = 0, losses = 0;
+      for (let i = 1; i <= period; i++) { const d = values[i] - values[i - 1]; if (d > 0) gains += d; else losses += Math.abs(d); }
+      let avgG = gains / period, avgL = losses / period;
+      for (let i = period + 1; i < values.length; i++) {
+        const d = values[i] - values[i - 1];
+        avgG = (avgG * (period - 1) + (d > 0 ? d : 0)) / period;
+        avgL = (avgL * (period - 1) + (d < 0 ? Math.abs(d) : 0)) / period;
+      }
+      return avgL === 0 ? 76 : Math.round(100 - 100 / (1 + avgG / avgL));
+    }
+
+    function calcStochRSI(closes, period = 14) {
+      if (closes.length < period * 2) return 50;
+      const rsis = [];
+      for (let i = period; i < closes.length; i++) rsis.push(calcWilderRSI(closes.slice(0, i + 1), period));
+      const win = rsis.slice(-period), minR = Math.min(...win), maxR = Math.max(...win);
+      return maxR === minR ? 50 : Math.round(((win[win.length - 1] - minR) / (maxR - minR)) * 100);
+    }
+
+    function calcMACD(values) {
+      if (values.length < 26) return { hist: 0, dir: 0, accel: 0 };
+      const e12 = emaSeries(values, 12), e26 = emaSeries(values, 26);
+      const macd = e12.map((v, i) => v - e26[i]), sig = emaSeries(macd, 9);
+      const hist = macd[macd.length - 1] - sig[sig.length - 1];
+      const prevHist = macd[macd.length - 2] - sig[sig.length - 2];
+      return { hist, dir: hist > 0 ? 1 : hist < 0 ? -1 : 0, accel: hist - prevHist };
+    }
+
+    function calcBollingerPos(values, period = 20) {
+      if (values.length < period) return 0.5;
+      const s = values.slice(-period), mean = s.reduce((a, b) => a + b, 0) / period;
+      const std = Math.sqrt(s.reduce((a, b) => a + (b - mean) ** 2, 0) / period) || 1e-9;
+      return (values[values.length - 1] - (mean - 2 * std)) / (4 * std);
+    }
+
+    function calcATRpct(ohlc, period = 14) {
+      if (ohlc.length <= period) return 0.04;
+      let sum = 0;
+      for (let i = ohlc.length - period; i < ohlc.length; i++) {
+        const c = ohlc[i], prevC = ohlc[i - 1]?.c ?? c.o;
+        sum += Math.max(c.h - c.l, Math.abs(c.h - prevC), Math.abs(c.l - prevC));
+      }
+      return ((sum / period) / (ohlc[ohlc.length - 1].c || 1)) * 100;
+    }
+
+    function calcCandleFlow(ohlc) {
+      const slice = ohlc.slice(-5);
+      let score = 0;
+      for (const c of slice) score += (c.c - c.o) / Math.max(c.h - c.l, 1e-9);
+      return score / slice.length;
+    }
+
+    async function fetchKlines(symbol, interval, limit = 100) {
+      const r = await fetchWithTimeout(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`, 4200);
+      if (!r.ok) throw new Error("Binance error");
+      const data = await r.json();
+      return data.map((k) => ({ o: Number(k[1]), h: Number(k[2]), l: Number(k[3]), c: Number(k[4]) })).filter((x) => Number.isFinite(x.c));
+    }
+
+    async function fetchForexPrice(asset) {
+      try {
+        const r = await fetchWithTimeout(`https://api.frankfurter.dev/v1/latest?base=${asset.fxBase}&symbols=${asset.fxQuote}`, 3800);
+        if (r.ok) {
+          const d = await r.json(), p = Number(d?.rates?.[asset.fxQuote]);
+          if (Number.isFinite(p) && p > 0) return { price: p, src: "Frankfurter Live FX" };
+        }
+      } catch (_) {}
+      try {
+        const r = await fetchWithTimeout(`https://open.er-api.com/v6/latest/${asset.fxBase}`, 3800);
+        if (r.ok) {
+          const d = await r.json(), p = Number(d?.rates?.[asset.fxQuote]);
+          if (Number.isFinite(p) && p > 0) return { price: p, src: "Open ER-API Live" };
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    async function fetchMarketData(asset) {
+      if (asset.otc) return { otc: true, source: "OTC açıq axını yoxdur" };
+      if (asset.symbol) {
+        try {
+          const interval = TF_MAP[currentTf] || "1m", hiInterval = interval === "3m" ? "15m" : "5m";
+          const [mainOhlc, hiOhlc] = await Promise.all([
+            fetchKlines(asset.symbol, interval, 100),
+            fetchKlines(asset.symbol, hiInterval, 40).catch(() => [])
+          ]);
+          if (mainOhlc.length >= 26) {
+            return {
+              price: mainOhlc[mainOhlc.length - 1].c,
+              candles: mainOhlc,
+              higherCloses: hiOhlc.map((x) => x.c),
+              hasRealOhlc: true,
+              source: `Binance Klines (${interval} + ${hiInterval})`
+            };
+          }
+        } catch (_) {}
+        if (asset.cg) {
+          try {
+            const cg = await fetchWithTimeout(`https://api.coingecko.com/api/v3/simple/price?ids=${asset.cg}&vs_currencies=${asset.vs}`, 4200);
+            const cgd = await cg.json(), p = Number(cgd?.[asset.cg]?.[asset.vs]);
+            if (Number.isFinite(p) && p > 0) {
+              const synth = buildSynthCandlesFromPrice(asset, p);
+              return { price: p, candles: synth, higherCloses: synth.map((x) => x.c).filter((_, i) => i % 4 === 0), hasRealOhlc: false, source: "CoinGecko Live + Synth OHLC" };
+            }
+          } catch (_) {}
+        }
+      }
+      const fx = await fetchForexPrice(asset);
+      if (fx) {
+        const synth = buildSynthCandlesFromPrice(asset, fx.price);
+        return { price: fx.price, candles: synth, higherCloses: synth.map((x) => x.c).filter((_, i) => i % 4 === 0), hasRealOhlc: false, source: `${fx.src} + Synth OHLC` };
+      }
+      const p = asset.fallback * (1 + (Math.random() - 0.5) * 0.0004);
+      const synth = buildSynthCandlesFromPrice(asset, p);
+      return { price: p, candles: synth, higherCloses: synth.map((x) => x.c).filter((_, i) => i % 4 === 0), hasRealOhlc: false, source: "Ehtiyat qiymət (şəbəkə zəifdir)" };
+    }
+
+    function evaluateUltraSignal(ohlc, hiCloses, tf, realOhlc) {
+      const closes = ohlc.map((x) => x.c);
+      const rsi = calcWilderRSI(closes, 14), stoch = calcStochRSI(closes, 14);
+      const ema9 = emaSeries(closes, 9).slice(-1)[0] || 0;
+      const ema21 = emaSeries(closes, 21).slice(-1)[0] || 0;
+      const ema50 = emaSeries(closes, 50).slice(-1)[0] || ema21;
+      const macd = calcMACD(closes), bbPos = calcBollingerPos(closes, 20);
+      const atrPct = calcATRpct(ohlc, 14), flow = calcCandleFlow(ohlc);
+      const last = closes[closes.length - 1] || 0, prev = closes[closes.length - 3] || last;
+      const momPct = prev ? ((last - prev) / prev) * 100 : 0;
+
+      let hiDir = 0;
+      if (hiCloses && hiCloses.length >= 12) {
+        const hFast = emaSeries(hiCloses, 5).slice(-1)[0], hSlow = emaSeries(hiCloses, 12).slice(-1)[0];
+        hiDir = hFast > hSlow ? 1 : hFast < hSlow ? -1 : 0;
+      }
+      const emaDir = ema9 > ema21 ? 1 : ema9 < ema21 ? -1 : 0;
+      const macroDir = ema21 > ema50 ? 1 : ema21 < ema50 ? -1 : 0;
+
+      // 10-parametrik balanslı AI skorlama
+      let buy = 0, sell = 0;
+      if (emaDir > 0) buy += 1.6; else if (emaDir < 0) sell += 1.6;
+      if (macroDir > 0) buy += 0.9; else if (macroDir < 0) sell += 0.9;
+      if (hiDir > 0) buy += 1.5; else if (hiDir < 0) sell += 1.5;
+      if (macd.dir > 0) buy += 1.3; else if (macd.dir < 0) sell += 1.3;
+      if (macd.accel > 0) buy += 0.5; else if (macd.accel < 0) sell += 0.5;
+      if (rsi <= 32) buy += 2.1; else if (rsi >= 68) sell += 2.1; else if (rsi >= 52 && emaDir >= 0) buy += 0.7; else if (rsi <= 48 && emaDir <= 0) sell += 0.7;
+      if (stoch <= 22) buy += 1.1; else if (stoch >= 78) sell += 1.1;
+      if (bbPos <= 0.22) buy += 1.1; else if (bbPos >= 0.78) sell += 1.1;
+      if (momPct > 0.015) buy += 0.9; else if (momPct < -0.015) sell += 0.9;
+      if (flow > 0.18) buy += 0.8; else if (flow < -0.18) sell += 0.8;
+
+      const diff = buy - sell;
+      const total = Math.max(buy + sell, 0.1);
+      const buyPct = Math.round((buy / total) * 100);
+      const sellPct = 100 - buyPct;
+      const deadMarket = atrPct > 0 && atrPct < 0.002;
+
+      const hardVetoBuy = hiDir < 0 && macroDir < 0 && rsi > 26 && bbPos > 0.16;
+      const hardVetoSell = hiDir > 0 && macroDir > 0 && rsi < 74 && bbPos < 0.84;
+      const gapReq = tf === "15s" ? 1.5 : 1.25;
+
+      let type = "wait", label = "GÖZLƏ", conf = 54;
+      let reason = "Alış və satış gücləri bir-birinə çox yaxındır; riski azaltmaq üçün GÖZLƏ seçildi.";
+
+      if (!deadMarket && !hardVetoBuy && diff >= gapReq && buy >= 3.2) {
+        type = "buy"; label = "AL (CALL)";
+        const align = (hiDir > 0 ? 3 : 0) + (emaDir > 0 ? 3 : 0) + (macd.dir > 0 ? 2 : 0);
+        conf = Math.min(93, Math.round(60 + diff * 4.4 + align + (realOhlc ? 2 : -2)));
+        reason = `v8 AI alış təsdiqi (+${diff.toFixed(1)}): EMA/HTF/MACD, şam axını və RSI ${rsi} üstünlük verir.`;
+      } else if (!deadMarket && !hardVetoSell && diff <= -gapReq && sell >= 3.2) {
+        type = "sell"; label = "SAT (PUT)";
+        const align = (hiDir < 0 ? 3 : 0) + (emaDir < 0 ? 3 : 0) + (macd.dir < 0 ? 2 : 0);
+        conf = Math.min(93, Math.round(60 + Math.abs(diff) * 4.4 + align + (realOhlc ? 2 : -2)));
+        reason = `v8 AI satış təsdiqi (${diff.toFixed(1)}): EMA/HTF/MACD, şam axını və RSI ${rsi} üstünlük verir.`;
+      }
+
+      return {
+        type, label, rsi, conf, reason, buy: buy.toFixed(1), sell: sell.toFixed(1), buyPct, sellPct,
+        emaTag: emaDir > 0 ? "EMA: ↑" : emaDir < 0 ? "EMA: ↓" : "EMA: —",
+        macdTag: macd.dir > 0 ? "MACD: +" : macd.dir < 0 ? "MACD: -" : "MACD: 0",
+        tfTag: hiDir > 0 ? "HTF: ↑" : hiDir < 0 ? "HTF: ↓" : "HTF: —",
+        atrTag: `ATR: ${atrPct.toFixed(2)}%`, momTag: `Mom: ${momPct >= 0 ? "+" : ""}${momPct.toFixed(2)}%`
+      };
+    }
+
+    function renderSignalPanel(asset, sig, source, force = false) {
+      const sigKey = `${asset.label}|${currentTf}|${sig.type}|${sig.emaTag}|${sig.macdTag}|${sig.tfTag}`;
+      lastManualRender = asset.label;
+      if (!force && sigKey === lastSigKey) {
+        footNote.textContent = `Son yenilənmə: ${new Date().toLocaleTimeString("az-AZ")} · ${source}`;
+        return;
+      }
+      lastSigKey = sigKey;
+      signalPanel.innerHTML = `
+        <div class="badge ${sig.type}">${sig.label}</div>
+        <div class="desc">${sig.reason}</div>
+        <div class="power-wrap">
+          <div class="power-labels"><span>AL: ${sig.buy} (${sig.buyPct}%)</span><span>SAT: ${sig.sell} (${sig.sellPct}%)</span></div>
+          <div class="power-bar"><div class="power-buy" style="width:${sig.buyPct}%"></div><div class="power-sell" style="width:${sig.sellPct}%"></div></div>
+        </div>
+        <div class="tags">
+          <span class="tag">${asset.label}</span>
+          <span class="tag">${currentTf}</span>
+          <span class="tag">${sig.emaTag}</span>
+          <span class="tag">${sig.macdTag}</span>
+          <span class="tag">${sig.tfTag}</span>
+          <span class="tag">${sig.atrTag}</span>
+          <span class="tag">${sig.momTag}</span>
+        </div>
+      `;
+      footNote.textContent = `Son analiz: ${new Date().toLocaleTimeString("az-AZ")} · ${source}`;
+    }
+
+    function connectWS() {
+      clearTimeout(wsRetryTimer);
+      if (ws) { try { ws.onclose = null; ws.close(); } catch (_) {} ws = null; }
+      const asset = getAsset();
+      if (!asset.symbol || !liveOn) return;
+      const interval = TF_MAP[currentTf] || "1m";
+      try {
+        ws = new WebSocket(`wss://stream.binance.com:9443/ws/${asset.symbol.toLowerCase()}@kline_${interval}`);
+        ws.onopen = () => { wsBackoff = 1200; };
+        ws.onmessage = (ev) => {
+          if (isAnalyzing) return;
+          const k = JSON.parse(ev.data || "{}").k;
+          if (!k) return;
+          const p = Number(k.c);
+          if (!Number.isFinite(p)) return;
+          const bar = { o: Number(k.o), h: Number(k.h), l: Number(k.l), c: p };
+          if (!candles.length) candles = [bar];
+          if (k.x) candles.push(bar); else candles[candles.length - 1] = bar;
+          candles = candles.slice(-100);
+          priceVal.textContent = formatPrice(p);
+          if (candles.length >= 26) {
+            const sig = evaluateUltraSignal(candles, higherCloses, currentTf, hasRealOhlc);
+            rsiVal.textContent = String(sig.rsi); confVal.textContent = `${sig.conf}%`;
+            if (lastManualRender === asset.label) renderSignalPanel(asset, sig, `Binance WS (${interval})`, false);
+          }
+        };
+        ws.onclose = () => { if (liveOn) { wsRetryTimer = setTimeout(connectWS, wsBackoff); wsBackoff = Math.min(12000, wsBackoff * 1.6); } };
+      } catch (_) {}
+    }
+
+    async function refreshMarket(renderSignal = false) {
+      if (isFetching) return;
+      isFetching = true;
+      const asset = getAsset();
+      try {
+        if (asset.otc) {
+          priceVal.textContent = "OTC"; rsiVal.textContent = "--"; confVal.textContent = "0%";
+          feedInfo.textContent = "OTC açıq axını yoxdur";
+          if (renderSignal) signalPanel.innerHTML = `<div class="badge wait">OTC AXIN YOXDUR</div><div class="desc">OTC cütlüyünün açıq canlı axını yoxdur.</div>`;
+          return;
+        }
+        const data = await fetchMarketData(asset);
+        candles = data.candles; higherCloses = data.higherCloses || []; hasRealOhlc = Boolean(data.hasRealOhlc);
+        priceVal.textContent = formatPrice(data.price); feedInfo.textContent = `Mənbə: ${data.source}`;
+        const sig = evaluateUltraSignal(candles, higherCloses, currentTf, hasRealOhlc);
+        rsiVal.textContent = String(sig.rsi); confVal.textContent = `${sig.conf}%`;
+        if (renderSignal) renderSignalPanel(asset, sig, data.source, true);
+        else if (lastManualRender === asset.label) renderSignalPanel(asset, sig, data.source, false);
+      } catch (_) {
+        feedInfo.textContent = "Canlı əlaqə xətası (ehtiyat gözlənilir)";
+        if (renderSignal) signalPanel.innerHTML = `<div class="badge wait">GÖZLƏ</div><div class="desc">Şəbəkə gecikməsi var, yenidən yoxlayın.</div>`;
+      } finally { isFetching = false; }
+    }
+
+    async function runAnalysis() {
+      if (isAnalyzing) return;
+      isAnalyzing = true; analyzeBtn.disabled = true;
+      const totalMs = 5000, start = Date.now(), asset = getAsset();
+      signalPanel.innerHTML = `<div class="wave"><span></span><span></span><span></span><span></span><span></span><span></span></div><div style="font-weight:800;font-size:15px;" id="analyzingTxt">Analiz edilir... 5.0s</div><div class="desc">${asset.label} · ${currentTf}</div><div class="progress"><div class="progress-bar" id="pBar"></div></div>`;
+      const timer = setInterval(() => {
+        const elapsed = Date.now() - start, bar = document.getElementById("pBar"), txt = document.getElementById("analyzingTxt");
+        if (bar) bar.style.width = `${Math.min(100, (elapsed / totalMs) * 100)}%`;
+        if (txt) txt.textContent = `Analiz edilir... ${Math.max(0, (totalMs - elapsed) / 1000).toFixed(1)}s`;
+      }, 120);
+      const p = refreshMarket(false);
+      await new Promise((r) => setTimeout(r, totalMs));
+      clearInterval(timer); await p; await refreshMarket(true);
+      isAnalyzing = false; analyzeBtn.disabled = false;
+    }
+
+    function setLive(enabled) {
+      liveOn = enabled; liveDot.classList.toggle("on", liveOn); liveLabel.textContent = liveOn ? "CANLI: ON" : "CANLI: OFF";
+      clearInterval(liveTimer); clearTimeout(wsRetryTimer);
+      if (liveOn) { connectWS(); refreshMarket(false); liveTimer = setInterval(() => { if (!isAnalyzing) refreshMarket(false); }, 5000); }
+      else if (ws) { try { ws.onclose = null; ws.close(); } catch (_) {} ws = null; }
+    }
+
+    tabs.forEach((tab) => tab.addEventListener("click", () => {
+      tabs.forEach((t) => t.classList.remove("active")); tab.classList.add("active");
+      currentCat = tab.dataset.cat; currentPairIdx = 0; candles = []; higherCloses = []; hasRealOhlc = false; lastManualRender = null; lastSigKey = "";
+      ddWrap.classList.remove("open"); renderDropdown(); connectWS(); refreshMarket(false);
+    }));
+
+    tfBtns.forEach((btn) => btn.addEventListener("click", () => {
+      tfBtns.forEach((b) => b.classList.remove("active")); btn.classList.add("active");
+      currentTf = btn.dataset.tf; analyzeBtn.textContent = `İNDİ ANALİZ ET (${currentTf})`; lastSigKey = "";
+      connectWS(); refreshMarket(false);
+    }));
+
+    liveToggle.addEventListener("click", () => setLive(!liveOn));
+    analyzeBtn.addEventListener("click", runAnalysis);
+    renderDropdown(); setLive(true);
+  </script>
+</body>
+</html>
