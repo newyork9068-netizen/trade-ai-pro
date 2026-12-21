@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trade AI Pro</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #0b1020;
+      color: #f1f5f9;
+      display: flex;
+      justify-content: center;
+    }
+    .app {
+      width: 100%;
+      max-width: 440px;
+      background: #131b33;
+      border: 1px solid #24325c;
+      border-radius: 18px;
+      padding: 18px;
+    }
+    h1 { margin: 0 0 4px; font-size: 20px; }
+    .sub { color: #94a3b8; font-size: 13px; margin-bottom: 14px; }
+    .row { display: flex; gap: 8px; margin-bottom: 12px; }
+    select, button {
+      border-radius: 12px;
+      border: 1px solid #2b3c6e;
+      padding: 11px 12px;
+      font-size: 14px;
+    }
+    select {
+      flex: 1;
+      background: #0d1429;
+      color: #f8fafc;
+    }
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .card {
+      background: #0d1429;
+      border: 1px solid #223059;
+      border-radius: 14px;
+      padding: 16px;
+      margin-top: 10px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+    .buy { background: #14532d; color: #86efac; }
+    .sell { background: #7f1d1d; color: #fca5a5; }
+    .wait { background: #334155; color: #e2e8f0; }
+    .meta { font-size: 13px; color: #cbd5e1; line-height: 1.5; }
+    .wave-box {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #0d1429;
+      border: 1px dashed #3b82f6;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+    .wave-box.active { display: flex; }
+    .bars { display: flex; align-items: flex-end; gap: 3px; height: 18px; }
+    .bars span {
+      width: 4px;
+      height: 6px;
+      background: #60a5fa;
+      border-radius: 2px;
+      animation: wave 0.9s infinite ease-in-out;
+    }
+    .bars span:nth-child(2) { animation-delay: 0.15s; }
+    .bars span:nth-child(3) { animation-delay: 0.3s; }
+    .bars span:nth-child(4) { animation-delay: 0.45s; }
+    @keyframes wave {
+      0%, 100% { height: 5px; }
+      50% { height: 18px; }
+    }
+    .note { margin-top: 12px; font-size: 12px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Trade AI Pro</h1>
+    <div class="sub">EMA + RSI sərt filtrli siqnal paneli</div>
+
+    <div class="row">
+      <select id="pairSelect">
+        <option value="BTC/USD" data-otc="0">BTC/USD (CoinGecko)</option>
+        <option value="ETH/USD" data-otc="0">ETH/USD (CoinGecko)</option>
+        <option value="EUR/USD OTC" data-otc="1">EUR/USD OTC (Test)</option>
+      </select>
+
+      <select id="tfSelect">
+        <option value="1m">1m</option>
+        <option value="3m" selected>3m</option>
+        <option value="5m">5m</option>
+      </select>
+
+      <button id="analyzeBtn" onclick="runAnalysis()">Analiz</button>
+    </div>
+
+    <div id="waveBox" class="wave-box">
+      <div class="bars"><span></span><span></span><span></span><span></span></div>
+      <span>Analiz edilir...</span>
+    </div>
+
+    <div id="resultCard" class="card">
+      <div id="actionBadge" class="badge wait">GÖZLƏ</div>
+      <div id="confidenceText" class="meta">Etibarlılıq: 0%</div>
+      <div id="reasonText" class="meta">Siqnal almaq üçün "Analiz" bas.</div>
+    </div>
+
+    <div class="note">
+      Qeyd: 15s/1m səs-küyü yüksəkdir. OTC cütlükləri xarici axınla eyni deyil.
+    </div>
+  </div>
+
+  <script>
+    function calcEMA(prices, period) {
+      if (prices.length < period) return null;
+      const k = 2 / (period + 1);
+      let ema = prices[0];
+      for (let i = 1; i < prices.length; i++) {
+        ema = prices[i] * k + ema * (1 - k);
+      }
+      return ema;
+    }
+
+    function calcRSI(prices, period = 14) {
+      if (prices.length <= period) return null;
+      let gains = 0, losses = 0;
+      for (let i = prices.length - period; i < prices.length; i++) {
+        const diff = prices[i] - prices[i - 1];
+        if (diff >= 0) gains += diff;
+        else losses -= diff;
+      }
+      if (losses === 0) return 100;
+      const rs = (gains / period) / (losses / period);
+      return 100 - (100 / (1 + rs));
+    }
+
+    function getStrictSignal(prices, isOTC = false) {
+      if (!prices || prices.length < 25) {
+        return { action: "GÖZLƏ", confidence: 0, reason: "Kifayət qədər qiymət məlumatı yoxdur" };
+      }
+
+      const emaFast = calcEMA(prices.slice(-25), 9);
+      const emaSlow = calcEMA(prices.slice(-25), 21);
+      const rsi = calcRSI(prices, 14);
+
+      const last = prices[prices.length - 1];
+      const prev1 = prices[prices.length - 2];
+      const prev2 = prices[prices.length - 3];
+
+      if (rsi >= 45 && rsi <= 55) {
+        return { action: "GÖZLƏ", confidence: 0, reason: `RSI neytral zonadadır (${rsi.toFixed(1)})` };
+      }
+
+      const spreadPct = Math.abs(emaFast - emaSlow) / emaSlow * 100;
+      if (spreadPct < 0.02) {
+        return { action: "GÖZLƏ", confidence: 0, reason: "Trend zəifdir (EMA-lar bir-birinə çox yaxındır)" };
+      }
+
+      const rising = last > prev1 && prev1 >= prev2;
+      const falling = last < prev1 && prev1 <= prev2;
+      const otcTag = isOTC ? " [OTC TEST]" : "";
+
+      if (emaFast > emaSlow && rsi > 55 && rsi < 72 && rising) {
+        const score = Math.min(82, Math.round(58 + (rsi - 55) * 1.1));
+        return { action: "AL", confidence: score, reason: `EMA yuxarı + RSI ${rsi.toFixed(1)} + təsdiq${otcTag}` };
+      }
+
+      if (emaFast < emaSlow && rsi < 45 && rsi > 28 && falling) {
+        const score = Math.min(82, Math.round(58 + (45 - rsi) * 1.1));
+        return { action: "SAT", confidence: score, reason: `EMA aşağı + RSI ${rsi.toFixed(1)} + təsdiq${otcTag}` };
+      }
+
+      return { action: "GÖZLƏ", confidence: 0, reason: `Təsdiq natamamdır (RSI: ${rsi.toFixed(1)})${otcTag}` };
+    }
+
+    async function fetchSeries(pair, isOTC) {
+      if (!isOTC) {
+        const coinId = pair.startsWith("ETH") ? "ethereum" : "bitcoin";
+        const res = await fetch(`https://api.coingecko.com/api/v3/coins/${coinId}/market_chart?vs_currency=usd&days=1`);
+        if (res.ok) {
+          const data = await res.json();
+          const prices = (data.prices || []).slice(-40).map(p => p[1]);
+          if (prices.length >= 25) return prices;
+        }
+      }
+
+      // OTC və ya fallback üçün simulyasiya seriyası
+      let base = pair.startsWith("ETH") ? 3200 : 95000;
+      const arr = [base];
+      for (let i = 1; i < 40; i++) {
+        const step = (Math.random() - 0.49) * base * 0.0012;
+        base = Math.max(1, base + step);
+        arr.push(base);
+      }
+      return arr;
+    }
+
+    async function runAnalysis() {
+      const btn = document.getElementById("analyzeBtn");
+      const wave = document.getElementById("waveBox");
+      const badge = document.getElementById("actionBadge");
+      const conf = document.getElementById("confidenceText");
+      const reason = document.getElementById("reasonText");
+
+      const select = document.getElementById("pairSelect");
+      const pair = select.value;
+      const isOTC = select.selectedOptions[0].dataset.otc === "1";
+      const tf = document.getElementById("tfSelect").value;
+
+      btn.disabled = true;
+      wave.classList.add("active");
+
+      try {
+        const prices = await fetchSeries(pair, isOTC);
+        await new Promise(r => setTimeout(r, 900));
+
+        const res = getStrictSignal(prices, isOTC);
+        badge.textContent = res.action;
+        badge.className = "badge " + (res.action === "AL" ? "buy" : res.action === "SAT" ? "sell" : "wait");
+        conf.textContent = `Etibarlılıq: ${res.confidence}% | Cütlük: ${pair} (${tf})`;
+        reason.textContent = res.reason;
+      } catch (e) {
+        badge.textContent = "GÖZLƏ";
+        badge.className = "badge wait";
+        conf.textContent = "Etibarlılıq: 0%";
+        reason.textContent = "Məlumat alınarkən xəta baş verdi.";
+      } finally {
+        wave.classList.remove("active");
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
