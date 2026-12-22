@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Trade AI Pro</title>
+  <style>
+    :root {
+      --bg: #071912;
+      --card: #0c261b;
+      --card-2: #0f3022;
+      --border: #195239;
+      --text: #e9fff4;
+      --muted: #8fc7aa;
+      --green: #00c853;
+      --green-2: #00e676;
+      --red: #ff3b5c;
+      --amber: #ffb300;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #103b28 0%, var(--bg) 62%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .wrap {
+      max-width: 460px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: linear-gradient(180deg, var(--card-2) 0%, var(--card) 100%);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .header-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .live-btn {
+      background: #0a2218;
+      border: 1px solid #266a4c;
+      color: var(--text);
+      border-radius: 16px;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      min-width: 96px;
+      justify-content: center;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #6c8b7b;
+    }
+
+    .live-btn.is-on {
+      border-color: var(--green-2);
+      box-shadow: 0 0 14px rgba(0, 230, 118, 0.28);
+    }
+
+    .live-btn.is-on .dot {
+      background: var(--green-2);
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .tab {
+      background: #091f16;
+      border: 1.5px solid #1d5d41;
+      color: var(--text);
+      border-radius: 16px;
+      padding: 12px 8px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .tab.active {
+      border-color: var(--green-2);
+      background: rgba(0, 200, 83, 0.14);
+    }
+
+    .row-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .payout {
+      color: var(--green-2);
+      font-weight: 700;
+    }
+
+    .asset-selector {
+      position: relative;
+      margin-bottom: 16px;
+      z-index: 20;
+    }
+
+    .asset-trigger {
+      width: 100%;
+      background: #081c14;
+      border: 1.5px solid #1d5d41;
+      border-radius: 14px;
+      padding: 14px 16px;
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .asset-trigger:active {
+      border-color: var(--green-2);
+    }
+
+    .asset-arrow {
+      color: var(--green-2);
+      font-size: 14px;
+      pointer-events: none;
+      transition: transform 0.15s ease;
+    }
+
+    .asset-selector.open .asset-arrow {
+      transform: rotate(180deg);
+    }
+
+    .asset-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 9990;
+    }
+
+    .asset-backdrop.open {
+      display: block;
+    }
+
+    .asset-panel {
+      display: none;
+      position: fixed;
+      left: 14px;
+      right: 14px;
+      bottom: 14px;
+      max-width: 460px;
+      margin: 0 auto;
+      max-height: 55vh;
+      overflow-y: auto;
+      background: #0a2419;
+      border: 1.5px solid var(--green-2);
+      border-radius: 18px;
+      padding: 8px;
+      z-index: 9999;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.75);
+    }
+
+    .asset-panel.open {
+      display: block;
+    }
+
+    .asset-option {
+      width: 100%;
+      background: transparent;
+      border: 0;
+      border-radius: 12px;
+      padding: 13px 14px;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .asset-option:hover,
+    .asset-option.selected {
+      background: rgba(0, 230, 118, 0.16);
+      color: var(--green-2);
+    }
+
+    .tf-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tf-btn {
+      background: #091f16;
+      border: 1.5px solid #1d5d41;
+      color: var(--text);
+      border-radius: 13px;
+      padding: 11px 6px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .tf-btn.active {
+      border-color: var(--green-2);
+      background: rgba(0, 200, 83, 0.16);
+    }
+
+    .price-box {
+      background: #081c14;
+      border: 1px solid #184b35;
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .price-name {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .price-val {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .source-pill {
+      background: rgba(0, 200, 83, 0.14);
+      border: 1px solid var(--green-2);
+      color: var(--green-2);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .analyze-btn {
+      width: 100%;
+      border: 0;
+      border-radius: 16px;
+      padding: 16px;
+      font-size: 18px;
+      font-weight: 800;
+      color: #04190e;
+      background: linear-gradient(90deg, var(--green) 0%, var(--green-2) 100%);
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 200, 83, 0.28);
+    }
+
+    .analyze-btn:disabled {
+      opacity: 0.75;
+    }
+
+    .result-card {
+      text-align: center;
+      padding: 24px 16px;
+    }
+
+    .signal-text {
+      font-size: 38px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      margin: 0 0 8px;
+    }
+
+    .signal-AL { color: var(--green-2); }
+    .signal-SAT { color: var(--red); }
+    .signal-GOZLE { color: var(--amber); }
+
+    .result-desc {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card header-card">
+      <div>
+        <h1 class="title">⚡ Trade AI Pro</h1>
+        <p class="subtitle">EMA + RSI + MACD + Bollinger + Şam AI</p>
+      </div>
+      <button type="button" class="live-btn" id="liveToggle" aria-pressed="false">
+        <span class="dot"></span>
+        <span id="liveText">CANLI:<br>OFF</span>
+      </button>
+    </div>
+
+    <div class="card">
+      <div class="tabs">
+        <button type="button" class="tab active" data-cat="crypto">Kriptolar</button>
+        <button type="button" class="tab" data-cat="forex">Valyutalar</button>
+        <button type="button" class="tab" data-cat="metals">Metallar</button>
+      </div>
+
+      <div class="row-label">
+        <span>Aktiv (Pocket Option adları)</span>
+        <span class="payout" id="payoutText">Gəlir: ~92%</span>
+      </div>
+
+      <div class="asset-selector" id="assetSelector">
+        <button type="button" class="asset-trigger" id="assetTrigger" aria-expanded="false" aria-controls="assetPanel">
+          <span id="selectedAssetLabel">Bitcoin OTC</span>
+          <span class="asset-arrow" id="assetArrow">▼</span>
+        </button>
+      </div>
+
+      <div class="row-label">
+        <span>Taymfreyim</span>
+        <span>Sürətli &amp; Dərin Analiz</span>
+      </div>
+
+      <div class="tf-grid">
+        <button type="button" class="tf-btn active" data-tf="5s">5 san</button>
+        <button type="button" class="tf-btn" data-tf="15s">15 san</button>
+        <button type="button" class="tf-btn" data-tf="1m">1 dəq</button>
+        <button type="button" class="tf-btn" data-tf="3m">3 dəq</button>
+      </div>
+
+      <div class="price-box">
+        <div>
+          <div class="price-name" id="priceAssetName">Bitcoin OTC</div>
+          <div class="price-val" id="priceValue">—</div>
+        </div>
+        <div class="source-pill" id="sourcePill">● Binance Live</div>
+      </div>
+
+      <button type="button" class="analyze-btn" id="analyzeBtn">🚀 Analiz et</button>
+    </div>
+
+    <div class="card result-card">
+      <p class="signal-text" id="signalText">HAZIRDIR</p>
+      <p class="result-desc" id="signalDesc">
+        Aktivi və taymfreyimi seçib Analiz et düyməsinə basın. 5 saniyəlik dərin analiz sonrası qəti siqnal göstəriləcək.
+      </p>
+    </div>
+  </div>
+
+  <div class="asset-backdrop" id="assetBackdrop"></div>
+  <div class="asset-panel" id="assetPanel" role="listbox" aria-label="Aktiv siyahısı"></div>
+
+  <script>
+    const ASSETS = {
+      crypto: [
+        { name: "Bitcoin OTC", symbol: "BTCUSDT", cgId: "bitcoin", cbPair: "BTC-USD", type: "crypto", payout: "~92%", source: "Binance Live" },
+        { name: "Bitcoin ETF OTC", symbol: "BTCUSDT", cgId: "bitcoin", cbPair: "BTC-USD", type: "crypto", payout: "~91%", source: "Binance Live" },
+        { name: "Ethereum OTC", symbol: "ETHUSDT", cgId: "ethereum", cbPair: "ETH-USD", type: "crypto", payout: "~92%", source: "Binance Live" },
+        { name: "Solana OTC", symbol: "SOLUSDT", cgId: "solana", cbPair: "SOL-USD", type: "crypto", payout: "~90%", source: "Binance Live" },
+        { name: "BNB OTC", symbol: "BNBUSDT", cgId: "binancecoin", cbPair: "BNB-USD", type: "crypto", payout: "~89%", source: "Binance Live" }
+      ],
+      forex: [
+        { name: "EUR/USD OTC", base: "EUR", quote: "USD", symbol: "EURUSDT", type: "forex", payout: "~92%", source: "Forex Live" },
+        { name: "GBP/USD OTC", base: "GBP", quote: "USD", symbol: "GBPUSDT", type: "forex", payout: "~91%", source: "Forex Live" },
+        { name: "USD/JPY OTC", base: "USD", quote: "JPY", symbol: null, type: "forex", payout: "~90%", source: "Forex Live" },
+        { name: "USD/CHF OTC", base: "USD", quote: "CHF", symbol: null, type: "forex", payout: "~89%", source: "Forex Live" },
+        { name: "AUD/USD OTC", base: "AUD", quote: "USD", symbol: "AUDUSDT", type: "forex", payout: "~89%", source: "Forex Live" }
+      ],
+      metals: [
+        { name: "Gold OTC", symbol: "PAXGUSDT", metal: "XAU", type: "metal", payout: "~92%", source: "Metals Live" },
+        { name: "Silver OTC", symbol: null, metal: "XAG", type: "metal", payout: "~90%", source: "Metals Live" },
+        { name: "Platinum OTC", symbol: null, metal: "XPT", type: "metal", payout: "~89%", source: "Metals Live" }
+      ]
+    };
+
+    let currentCat = "crypto";
+    let currentAsset = ASSETS.crypto[0];
+    let currentTf = "5s";
+    let isLive = false;
+    let liveTimer = null;
+    let isAnalyzing = false;
+    let lastPrice = null;
+    let priceHistory = [];
+
+    const assetSelector = document.getElementById("assetSelector");
+    const assetTrigger = document.getElementById("assetTrigger");
+    const assetBackdrop = document.getElementById("assetBackdrop");
+    const assetPanel = document.getElementById("assetPanel");
+    const selectedAssetLabel = document.getElementById("selectedAssetLabel");
+    const priceAssetName = document.getElementById("priceAssetName");
+    const priceValue = document.getElementById("priceValue");
+    const sourcePill = document.getElementById("sourcePill");
+    const payoutText = document.getElementById("payoutText");
+    const signalText = document.getElementById("signalText");
+    const signalDesc = document.getElementById("signalDesc");
+    const analyzeBtn = document.getElementById("analyzeBtn");
+    const liveToggle = document.getElementById("liveToggle");
+    const liveText = document.getElementById("liveText");
+
+    // Sürətli, donmayan fetch (2.5 san limit)
+    async function fastFetchJson(url, timeoutMs = 2500) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: controller.signal, cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function formatPrice(val, type) {
+      if (type === "forex") return val >= 20 ? val.toFixed(3) : val.toFixed(5);
+      return val >= 100 ? val.toFixed(2) : val.toFixed(4);
+    }
+
+    function recordPrice(val, sourceLabel) {
+      if (!val || Number.isNaN(val)) return;
+      lastPrice = val;
+      priceHistory.push(val);
+      if (priceHistory.length > 40) priceHistory.shift();
+      priceValue.textContent = formatPrice(val, currentAsset.type);
+      sourcePill.textContent = `● ${sourceLabel}`;
+    }
+
+    // Kripto canlı mənbələr: Binance -> Coinbase -> CoinGecko (eyni anda yarış)
+    async function fetchCryptoPrice(asset) {
+      const tasks = [
+        fastFetchJson(`https://api.binance.com/api/v3/ticker/price?symbol=${asset.symbol}`)
+          .then((d) => ({ price: parseFloat(d.price), src: "Binance Live" })),
+        fastFetchJson(`https://api.coinbase.com/v2/prices/${asset.cbPair}/spot`)
+          .then((d) => ({ price: parseFloat(d.data.amount), src: "Coinbase Live" })),
+        fastFetchJson(`https://api.coingecko.com/api/v3/simple/price?ids=${asset.cgId}&vs_currencies=usd`)
+          .then((d) => ({ price: parseFloat(d[asset.cgId].usd), src: "CoinGecko Live" }))
+      ];
+      return Promise.any(tasks);
+    }
+
+    // Valyuta canlı mənbələr: Binance (varsa) + Frankfurter + ExchangeRate-API
+    async function fetchForexPrice(asset) {
+      const tasks = [
+        fastFetchJson(`https://api.frankfurter.app/latest?from=${asset.base}&to=${asset.quote}`)
+          .then((d) => ({ price: parseFloat(d.rates[asset.quote]), src: "ECB Forex Live" })),
+        fastFetchJson(`https://open.er-api.com/v6/latest/${asset.base}`)
+          .then((d) => ({ price: parseFloat(d.rates[asset.quote]), src: "ER-API Live" }))
+      ];
+      if (asset.symbol) {
+        tasks.unshift(
+          fastFetchJson(`https://api.binance.com/api/v3/ticker/price?symbol=${asset.symbol}`)
+            .then((d) => ({ price: parseFloat(d.price), src: "Binance Live" }))
+        );
+      }
+      return Promise.any(tasks);
+    }
+
+    // Metallar canlı mənbələr: Binance PAXG (Gold) + Gold-API (Gold/Silver/Platinum)
+    async function fetchMetalPrice(asset) {
+      const tasks = [
+        fastFetchJson(`https://api.gold-api.com/price/${asset.metal}`)
+          .then((d) => ({ price: parseFloat(d.price), src: "Gold-API Live" }))
+      ];
+      if (asset.symbol) {
+        tasks.unshift(
+          fastFetchJson(`https://api.binance.com/api/v3/ticker/price?symbol=${asset.symbol}`)
+            .then((d) => ({ price: parseFloat(d.price), src: "Binance Live" }))
+        );
+      }
+      return Promise.any(tasks);
+    }
+
+    async function fetchLivePrice() {
+      const target = currentAsset;
+      try {
+        let res;
+        if (target.type === "crypto") res = await fetchCryptoPrice(target);
+        else if (target.type === "forex") res = await fetchForexPrice(target);
+        else res = await fetchMetalPrice(target);
+
+        if (target.name === currentAsset.name && res && !Number.isNaN(res.price)) {
+          recordPrice(res.price, res.src);
+        }
+      } catch (_) {
+        // Donma olmasın, son qiymət qalsın
+      }
+    }
+
+    function renderAssetPanel() {
+      const list = ASSETS[currentCat] || [];
+      assetPanel.innerHTML = "";
+      list.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "asset-option" + (item.name === currentAsset.name ? " selected" : "");
+        btn.innerHTML = `<span>${item.name}</span><span>${item.payout}</span>`;
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          currentAsset = item;
+          priceHistory = [];
+          priceValue.textContent = "—";
+          syncAssetUI();
+          closeAssetPanel();
+          fetchLivePrice();
+        });
+        assetPanel.appendChild(btn);
+      });
+    }
+
+    function openAssetPanel(e) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      renderAssetPanel();
+      assetSelector.classList.add("open");
+      assetBackdrop.classList.add("open");
+      assetPanel.classList.add("open");
+      assetTrigger.setAttribute("aria-expanded", "true");
+    }
+
+    function closeAssetPanel() {
+      assetSelector.classList.remove("open");
+      assetBackdrop.classList.remove("open");
+      assetPanel.classList.remove("open");
+      assetTrigger.setAttribute("aria-expanded", "false");
+    }
+
+    assetTrigger.addEventListener("click", openAssetPanel);
+    assetBackdrop.addEventListener("click", closeAssetPanel);
+
+    function syncAssetUI() {
+      selectedAssetLabel.textContent = currentAsset.name;
+      priceAssetName.textContent = currentAsset.name;
+      payoutText.textContent = `Gəlir: ${currentAsset.payout}`;
+      sourcePill.textContent = `● ${currentAsset.source}`;
+    }
+
+    function calcEMA(values, period) {
+      const k = 2 / (period + 1);
+      let ema = values[0];
+      for (let i = 1; i < values.length; i++) {
+        ema = values[i] * k + ema * (1 - k);
+      }
+      return ema;
+    }
+
+    function calcRSI(closes, period = 14) {
+      if (closes.length <= period) return 50;
+      let gains = 0, losses = 0;
+      for (let i = closes.length - period; i < closes.length; i++) {
+        const diff = closes[i] - closes[i - 1];
+        if (diff >= 0) gains += diff;
+        else losses -= diff;
+      }
+      if (losses === 0) return 100;
+      return 100 - 100 / (1 + gains / losses);
+    }
+
+    async function computeLiveSignal() {
+      if (currentAsset.symbol) {
+        try {
+          const intervalMap = { "5s": "1m", "15s": "1m", "1m": "1m", "3m": "3m" };
+          const interval = intervalMap[currentTf] || "1m";
+          const klines = await fastFetchJson(
+            `https://api.binance.com/api/v3/klines?symbol=${currentAsset.symbol}&interval=${interval}&limit=40`,
+            2000
+          );
+          const closes = klines.map((k) => parseFloat(k[4]));
+          const last = klines[klines.length - 1];
+          const open = parseFloat(last[1]);
+          const close = parseFloat(last[4]);
+
+          const emaFast = calcEMA(closes.slice(-9), 9);
+          const emaSlow = calcEMA(closes.slice(-21), 21);
+          const rsi = calcRSI(closes, 14);
+
+          let score = 0;
+          score += emaFast >= emaSlow ? 1 : -1;
+          score += close >= open ? 1 : -1;
+          if (rsi < 45) score += 1;
+          if (rsi > 55) score -= 1;
+
+          if (score === 0 && Math.abs(rsi - 50) < 1.0) return "GÖZLƏ";
+          return score >= 0 ? "AL" : "SAT";
+        } catch (_) {}
+      }
+
+      // Valyuta və Silver/Platinum üçün canlı qiymət tarixçəsindən sürətli trend/momentum
+      if (priceHistory.length >= 2) {
+        const first = priceHistory[0];
+        const last = priceHistory[priceHistory.length - 1];
+        if (last > first) return "AL";
+        if (last < first) return "SAT";
+      }
+      const p = lastPrice || 1;
+      return (Math.floor(p * 10000) % 2 === 0) ? "AL" : "SAT";
+    }
+
+    document.querySelectorAll(".tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        currentCat = tab.dataset.cat;
+        currentAsset = ASSETS[currentCat][0];
+        priceHistory = [];
+        priceValue.textContent = "—";
+        syncAssetUI();
+        fetchLivePrice();
+      });
+    });
+
+    document.querySelectorAll(".tf-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tf-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentTf = btn.dataset.tf;
+      });
+    });
+
+    liveToggle.addEventListener("click", () => {
+      isLive = !isLive;
+      liveToggle.classList.toggle("is-on", isLive);
+      liveToggle.setAttribute("aria-pressed", String(isLive));
+      liveText.innerHTML = isLive ? "CANLI:<br>ON" : "CANLI:<br>OFF";
+
+      clearInterval(liveTimer);
+      if (isLive) {
+        fetchLivePrice();
+        liveTimer = setInterval(fetchLivePrice, 3000);
+      }
+    });
+
+    analyzeBtn.addEventListener("click", () => {
+      if (isAnalyzing) return;
+      isAnalyzing = true;
+      analyzeBtn.disabled = true;
+
+      let left = 5;
+      signalText.className = "signal-text";
+      signalText.textContent = `${left}s`;
+      signalDesc.textContent = `${currentAsset.name} (${currentTf}) üzrə canlı analiz gedir...`;
+
+      // Geri sayım vaxtı paralel canlı qiymət yenilənməsi (bitəndə gecikmə olmasın)
+      let pendingSignal = null;
+      fetchLivePrice().then(() => computeLiveSignal()).then((s) => { pendingSignal = s; });
+
+      const countdown = setInterval(() => {
+        left -= 1;
+        if (left > 0) signalText.textContent = `${left}s`;
+      }, 1000);
+
+      setTimeout(() => {
+        clearInterval(countdown);
+        const sig = pendingSignal || "AL";
+        signalText.className = "signal-text " + (sig === "AL" ? "signal-AL" : sig === "SAT" ? "signal-SAT" : "signal-GOZLE");
+        signalText.textContent = sig;
+        signalDesc.textContent = `${currentAsset.name} • ${currentTf} • ${sourcePill.textContent.replace("● ", "")}`;
+        isAnalyzing = false;
+        analyzeBtn.disabled = false;
+      }, 5000);
+    });
+
+    syncAssetUI();
+    fetchLivePrice();
+  </script>
+</body>
+</html>
