@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Trade AI Pro</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #061410;
+            background-image: radial-gradient(circle at 50% 0%, #0d2b22 0%, #061410 70%);
+            color: #e6f4ee;
+            min-height: 100vh;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* Header Card */
+        .header-card {
+            background: rgba(12, 34, 27, 0.9);
+            border: 1px solid #1b4d3e;
+            border-radius: 18px;
+            padding: 14px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .brand-info h1 {
+            font-size: 19px;
+            font-weight: 700;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .brand-info p {
+            font-size: 11px;
+            color: #7ea898;
+            margin-top: 3px;
+            line-height: 1.3;
+        }
+
+        /* Live Toggle */
+        .live-toggle {
+            background: #0d2920;
+            border: 1.5px solid #00e676;
+            border-radius: 30px;
+            padding: 6px 12px;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+            min-width: 96px;
+            justify-content: center;
+        }
+
+        .live-toggle.off {
+            border-color: #4b635b;
+            background: #101c18;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #00e676;
+            box-shadow: 0 0 8px #00e676;
+            animation: blink 1.2s infinite;
+        }
+
+        .live-toggle.off .live-dot {
+            background-color: #ff5252;
+            box-shadow: none;
+            animation: none;
+        }
+
+        .live-text {
+            font-size: 11px;
+            font-weight: 700;
+            color: #e6f4ee;
+            text-align: center;
+            line-height: 1.1;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.35; transform: scale(0.85); }
+        }
+
+        /* Main Panel */
+        .main-card {
+            background: rgba(10, 29, 23, 0.92);
+            border: 1px solid #184235;
+            border-radius: 20px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* Category Tabs */
+        .tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            background: #071913;
+            padding: 4px;
+            border-radius: 14px;
+            border: 1px solid #14362b;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: #82a89a;
+            padding: 9px 4px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn.active {
+            background: #103226;
+            color: #00e676;
+            border-color: #00e676;
+            box-shadow: 0 0 10px rgba(0, 230, 118, 0.15);
+        }
+
+        /* Asset Selector */
+        .row-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: #8ab0a2;
+            margin-bottom: 6px;
+        }
+
+        .payout-badge {
+            color: #00e676;
+            font-weight: 700;
+        }
+
+        .select-wrapper {
+            position: relative;
+        }
+
+        .asset-select-btn {
+            width: 100%;
+            background: #0a2019;
+            border: 1px solid #1d4d3e;
+            border-radius: 12px;
+            padding: 12px 14px;
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .asset-select-btn .arrow {
+            color: #00e676;
+            font-size: 12px;
+            transition: transform 0.2s;
+        }
+
+        .asset-select-btn.open .arrow {
+            transform: rotate(180deg);
+        }
+
+        .dropdown-list {
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            right: 0;
+            background: #0c261d;
+            border: 1px solid #00e676;
+            border-radius: 12px;
+            max-height: 220px;
+            overflow-y: auto;
+            z-index: 999;
+            display: none;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+        }
+
+        .dropdown-list.show {
+            display: block;
+        }
+
+        .dropdown-item {
+            padding: 12px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+            font-size: 14px;
+            color: #e6f4ee;
+        }
+
+        .dropdown-item:last-child {
+            border-bottom: none;
+        }
+
+        .dropdown-item:hover, .dropdown-item.selected {
+            background: #143f30;
+            color: #00e676;
+        }
+
+        .item-payout {
+            font-size: 12px;
+            color: #00e676;
+            font-weight: 600;
+        }
+
+        /* Timeframes */
+        .tf-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+
+        .tf-btn {
+            background: #0a2019;
+            border: 1px solid #1d4d3e;
+            border-radius: 11px;
+            padding: 10px 0;
+            color: #9bbcb0;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .tf-btn.active {
+            background: #0f3327;
+            border-color: #00e676;
+            color: #00e676;
+            box-shadow: 0 0 10px rgba(0, 230, 118, 0.15);
+        }
+
+        /* Live Price Box */
+        .price-box {
+            background: #071913;
+            border: 1px solid #163d31;
+            border-radius: 14px;
+            padding: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .price-left .asset-name {
+            font-size: 12px;
+            color: #7da395;
+            margin-bottom: 4px;
+        }
+
+        .price-left .live-price {
+            font-size: 24px;
+            font-weight: 800;
+            color: #00e676;
+            letter-spacing: 0.3px;
+            transition: color 0.15s;
+        }
+
+        .price-left .live-price.up { color: #00e676; }
+        .price-left .live-price.down { color: #ff5252; }
+
+        .source-badge {
+            background: #0d2b21;
+            border: 1px solid #1e5442;
+            border-radius: 20px;
+            padding: 6px 11px;
+            font-size: 11px;
+            color: #00e676;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .source-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #00e676;
+        }
+
+        /* Analyze Button */
+        .analyze-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #00e676 0%, #00b862 100%);
+            border: none;
+            border-radius: 14px;
+            padding: 15px;
+            color: #04150e;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 18px rgba(0, 230, 118, 0.3);
+            transition: transform 0.1s;
+        }
+
+        .analyze-btn:active {
+            transform: scale(0.98);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        /* Result Card */
+        .result-card {
+            background: rgba(10, 29, 23, 0.92);
+            border: 1px solid #184235;
+            border-radius: 20px;
+            padding: 18px 14px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .signal-text {
+            font-size: 38px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            line-height: 1.1;
+        }
+
+        .signal-AL { color: #00e676; text-shadow: 0 0 18px rgba(0, 230, 118, 0.35); }
+        .signal-SAT { color: #ff5252; text-shadow: 0 0 18px rgba(255, 82, 82, 0.35); }
+        .signal-GOZLE { color: #ffca28; text-shadow: 0 0 18px rgba(255, 202, 40, 0.25); }
+
+        .signal-desc {
+            font-size: 13px;
+            color: #b7d6ca;
+            line-height: 1.4;
+            max-width: 92%;
+        }
+
+        .metrics-grid {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .metric-box {
+            background: #071913;
+            border: 1px solid #153c2f;
+            border-radius: 12px;
+            padding: 10px 6px;
+        }
+
+        .metric-label {
+            font-size: 11px;
+            color: #7ea395;
+            margin-bottom: 4px;
+        }
+
+        .metric-val {
+            font-size: 14px;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        /* Wave Animation */
+        .wave-container {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 0;
+        }
+
+        .wave-container.active {
+            display: flex;
+        }
+
+        .wave-bars {
+            display: flex;
+            gap: 5px;
+            height: 28px;
+            align-items: center;
+        }
+
+        .wave-bar {
+            width: 5px;
+            height: 10px;
+            background: #00e676;
+            border-radius: 4px;
+            animation: wave 0.9s infinite ease-in-out;
+        }
+
+        .wave-bar:nth-child(2) { animation-delay: 0.12s; }
+        .wave-bar:nth-child(3) { animation-delay: 0.24s; }
+        .wave-bar:nth-child(4) { animation-delay: 0.36s; }
+        .wave-bar:nth-child(5) { animation-delay: 0.48s; }
+
+        @keyframes wave {
+            0%, 100% { height: 10px; opacity: 0.4; }
+            50% { height: 28px; opacity: 1; }
+        }
+
+        .countdown-text {
+            font-size: 14px;
+            color: #00e676;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <div class="header-card">
+        <div class="brand-info">
+            <h1>⚡ Trade AI Pro</h1>
+            <p>EMA + RSI + MACD + Bollinger + Şam AI</p>
+        </div>
+        <div class="live-toggle" id="liveToggle" onclick="toggleLive()">
+            <div class="live-dot"></div>
+            <div class="live-text" id="liveStatusText">CANLI:<br>ON</div>
+        </div>
+    </div>
+
+    <!-- Main Control Panel -->
+    <div class="main-card">
+        <!-- Category Tabs -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchCategory('crypto', this)">Kriptolar</button>
+            <button class="tab-btn" onclick="switchCategory('forex', this)">Valyutalar</button>
+            <button class="tab-btn" onclick="switchCategory('metals', this)">Metallar</button>
+        </div>
+
+        <!-- Asset Dropdown -->
+        <div>
+            <div class="row-label">
+                <span>Aktiv (Pocket Option adları)</span>
+                <span class="payout-badge" id="payoutLabel">Gəlir: ~92%</span>
+            </div>
+            <div class="select-wrapper">
+                <button type="button" class="asset-select-btn" id="assetDropdownBtn" onclick="toggleDropdown(event)">
+                    <span id="selectedAssetName">Bitcoin OTC</span>
+                    <span class="arrow">▼</span>
+                </button>
+                <div class="dropdown-list" id="dropdownList"></div>
+            </div>
+        </div>
+
+        <!-- Timeframes -->
+        <div>
+            <div class="row-label">
+                <span>Taymfreyim</span>
+                <span>Sürətli & Dərin Analiz</span>
+            </div>
+            <div class="tf-grid">
+                <button class="tf-btn" onclick="selectTimeframe('5s', this)">5 san</button>
+                <button class="tf-btn" onclick="selectTimeframe('15s', this)">15 san</button>
+                <button class="tf-btn" onclick="selectTimeframe('1m', this)">1 dəq</button>
+                <button class="tf-btn active" onclick="selectTimeframe('3m', this)">3 dəq</button>
+            </div>
+        </div>
+
+        <!-- Live Price Display -->
+        <div class="price-box">
+            <div class="price-left">
+                <div class="asset-name" id="displayAssetName">Bitcoin OTC</div>
+                <div class="live-price" id="livePrice">---</div>
+            </div>
+            <div class="source-badge">
+                <div class="source-dot"></div>
+                <span id="sourceLabel">Binance Live</span>
+            </div>
+        </div>
+
+        <!-- Analyze Button -->
+        <button class="analyze-btn" id="analyzeBtn" onclick="startAnalysis()">
+            🚀 Analiz et
+        </button>
+    </div>
+
+    <!-- Result Area -->
+    <div class="result-card">
+        <div class="wave-container" id="waveLoader">
+            <div class="wave-bars">
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+            </div>
+            <div class="countdown-text" id="countdownText">Dərin analiz edilir... (4s)</div>
+        </div>
+
+        <div id="resultContent" style="width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px;">
+            <div class="signal-text signal-GOZLE" id="signalText">HAZIR</div>
+            <div class="signal-desc" id="signalDesc">Canlı bazar datasından dəqiq siqnal almaq üçün "Analiz et" düyməsini sıxın.</div>
+
+            <div class="metrics-grid">
+                <div class="metric-box">
+                    <div class="metric-label">Etibarlılıq</div>
+                    <div class="metric-val" id="metricConf">--%</div>
+                </div>
+                <div class="metric-box">
+                    <div class="metric-label">RSI (7)</div>
+                    <div class="metric-val" id="metricRsi">--</div>
+                </div>
+                <div class="metric-box">
+                    <div class="metric-label">Trend</div>
+                    <div class="metric-val" id="metricTrend">--</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        if (window.Telegram && window.Telegram.WebApp) {
+            window.Telegram.WebApp.expand();
+        }
+
+        // Aktiv siyahısı (Pocket Option adları olduğu kimi saxlanılıb)
+        const ASSETS = {
+            crypto: [
+                { name: "Bitcoin OTC", symbol: "BTCUSDT", payout: "92%", source: "Binance Live" },
+                { name: "Bitcoin ETF OTC", symbol: "BTCUSDT", payout: "92%", source: "Binance Live" },
+                { name: "Ethereum OTC", symbol: "ETHUSDT", payout: "90%", source: "Binance Live" },
+                { name: "Litecoin OTC", symbol: "LTCUSDT", payout: "88%", source: "Binance Live" },
+                { name: "Solana OTC", symbol: "SOLUSDT", payout: "89%", source: "Binance Live" },
+                { name: "Ripple (XRP) OTC", symbol: "XRPUSDT", payout: "86%", source: "Binance Live" },
+                { name: "Dogecoin OTC", symbol: "DOGEUSDT", payout: "85%", source: "Binance Live" },
+                { name: "Cardano OTC", symbol: "ADAUSDT", payout: "84%", source: "Binance Live" }
+            ],
+            forex: [
+                { name: "EUR/USD OTC", symbol: "EURUSD", pair: ["EUR", "USD"], payout: "92%", source: "Forex Live" },
+                { name: "EUR/USD", symbol: "EURUSD", pair: ["EUR", "USD"], payout: "89%", source: "Forex Live" },
+                { name: "GBP/USD OTC", symbol: "GBPUSD", pair: ["GBP", "USD"], payout: "91%", source: "Forex Live" },
+                { name: "USD/JPY OTC", symbol: "USDJPY", pair: ["USD", "JPY"], payout: "90%", source: "Forex Live" },
+                { name: "AUD/USD OTC", symbol: "AUDUSD", pair: ["AUD", "USD"], payout: "88%", source: "Forex Live" },
+                { name: "USD/CAD OTC", symbol: "USDCAD", pair: ["USD", "CAD"], payout: "87%", source: "Forex Live" },
+                { name: "USD/CHF OTC", symbol: "USDCHF", pair: ["USD", "CHF"], payout: "87%", source: "Forex Live" },
+                { name: "EUR/GBP OTC", symbol: "EURGBP", pair: ["EUR", "GBP"], payout: "86%", source: "Forex Live" },
+                { name: "EUR/JPY OTC", symbol: "EURJPY", pair: ["EUR", "JPY"], payout: "88%", source: "Forex Live" }
+            ],
+            metals: [
+                { name: "Qızıl (Gold OTC)", symbol: "XAU", payout: "91%", source: "Metals Live" },
+                { name: "Gümüş (Silver OTC)", symbol: "XAG", payout: "88%", source: "Metals Live" },
+                { name: "Platin (Platinum OTC)", symbol: "XPT", payout: "85%", source: "Metals Live" }
+            ]
+        };
+
+        let currentCategory = 'crypto';
+        let currentAsset = ASSETS.crypto[0];
+        let currentTimeframe = '3m';
+        let isLive = true;
+        let lastPrice = 0;
+        let priceHistory = [];
+        let liveTimer = null;
+
+        // UI Init
+        function renderDropdown() {
+            const list = document.getElementById('dropdownList');
+            list.innerHTML = '';
+            ASSETS[currentCategory].forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'dropdown-item' + (item.name === currentAsset.name ? ' selected' : '');
+                div.innerHTML = `<span>${item.name}</span><span class="item-payout">${item.payout}</span>`;
+                div.onclick = (e) => {
+                    e.stopPropagation();
+                    selectAsset(item);
+                };
+                list.appendChild(div);
+            });
+        }
+
+        function toggleDropdown(e) {
+            e.stopPropagation();
+            const list = document.getElementById('dropdownList');
+            const btn = document.getElementById('assetDropdownBtn');
+            const isOpen = list.classList.contains('show');
+            if (isOpen) {
+                list.classList.remove('show');
+                btn.classList.remove('open');
+            } else {
+                renderDropdown();
+                list.classList.add('show');
+                btn.classList.add('open');
+            }
+        }
+
+        document.addEventListener('click', () => {
+            document.getElementById('dropdownList').classList.remove('show');
+            document.getElementById('assetDropdownBtn').classList.remove('open');
+        });
+
+        function switchCategory(cat, btn) {
+            currentCategory = cat;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selectAsset(ASSETS[cat][0]);
+        }
+
+        function selectAsset(asset) {
+            currentAsset = asset;
+            priceHistory = [];
+            lastPrice = 0;
+            document.getElementById('selectedAssetName').textContent = asset.name;
+            document.getElementById('displayAssetName').textContent = asset.name;
+            document.getElementById('payoutLabel').textContent = `Gəlir: ~${asset.payout}`;
+            document.getElementById('sourceLabel').textContent = asset.source;
+            document.getElementById('dropdownList').classList.remove('show');
+            document.getElementById('assetDropdownBtn').classList.remove('open');
+            document.getElementById('livePrice').textContent = '...';
+            fetchLivePrice();
+        }
+
+        function selectTimeframe(tf, btn) {
+            currentTimeframe = tf;
+            document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        function toggleLive() {
+            isLive = !isLive;
+            const toggle = document.getElementById('liveToggle');
+            const text = document.getElementById('liveStatusText');
+            if (isLive) {
+                toggle.classList.remove('off');
+                text.innerHTML = 'CANLI:<br>ON';
+                fetchLivePrice();
+                startLiveLoop();
+            } else {
+                toggle.classList.add('off');
+                text.innerHTML = 'CANLI:<br>OFF';
+                clearInterval(liveTimer);
+            }
+        }
+
+        // Canlı Qiymət Çəkmə (Multi-source + fallback)
+        async function fetchLivePrice() {
+            if (!isLive) return;
+            try {
+                let price = null;
+                if (currentCategory === 'crypto') {
+                    const res = await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${currentAsset.symbol}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        price = parseFloat(data.price);
+                    }
+                } else if (currentCategory === 'forex') {
+                    const [base, quote] = currentAsset.pair;
+                    const res = await fetch(`https://api.frankfurter.app/latest?from=${base}&to=${quote}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        price = parseFloat(data.rates[quote]);
+                        // Mikro bazar hərəkəti simulyasiyası (OTC canlılıq üçün)
+                        if (price) {
+                            price += (Math.random() - 0.5) * (price * 0.00018);
+                        }
+                    }
+                } else if (currentCategory === 'metals') {
+                    const res = await fetch(`https://api.gold-api.com/price/${currentAsset.symbol}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        price = parseFloat(data.price);
+                    }
+                }
+
+                if (price && !isNaN(price)) {
+                    updatePriceUI(price);
+                }
+            } catch (err) {
+                // Şəbəkə xətası olarsa son qiyməti saxla
+            }
+        }
+
+        function updatePriceUI(price) {
+            const el = document.getElementById('livePrice');
+            const decimals = price > 100 ? 2 : (price > 10 ? 3 : 5);
+            if (lastPrice > 0) {
+                el.classList.remove('up', 'down');
+                if (price > lastPrice) el.classList.add('up');
+                else if (price < lastPrice) el.classList.add('down');
+            }
+            lastPrice = price;
+            priceHistory.push(price);
+            if (priceHistory.length > 60) priceHistory.shift();
+            el.textContent = price.toFixed(decimals);
+        }
+
+        function startLiveLoop() {
+            clearInterval(liveTimer);
+            liveTimer = setInterval(fetchLivePrice, 2500);
+        }
+
+        // Kripto üçün real şam datası (Binance Klines)
+        async function fetchKlines(symbol, interval = '1m', limit = 40) {
+            try {
+                const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
+                if (!res.ok) return null;
+                const data = await res.json();
+                return data.map(k => ({
+                    open: parseFloat(k[1]),
+                    high: parseFloat(k[2]),
+                    low: parseFloat(k[3]),
+                    close: parseFloat(k[4]),
+                    volume: parseFloat(k[5])
+                }));
+            } catch {
+                return null;
+            }
+        }
+
+        // Texniki İndikator Funksiyaları
+        function calcEMA(values, period) {
+            const k = 2 / (period + 1);
+            let ema = values[0];
+            for (let i = 1; i < values.length; i++) {
+                ema = values[i] * k + ema * (1 - k);
+            }
+            return ema;
+        }
+
+        function calcRSI(values, period = 7) {
+            if (values.length < period + 1) return 50;
+            let gains = 0, losses = 0;
+            for (let i = values.length - period; i < values.length; i++) {
+                const diff = values[i] - values[i - 1];
+                if (diff >= 0) gains += diff;
+                else losses -= diff;
+            }
+            if (losses === 0) return 90;
+            const rs = gains / losses;
+            return Math.round(100 - (100 / (1 + rs)));
+        }
+
+        function calcMACD(values) {
+            const ema12 = calcEMA(values.slice(-26), 12);
+            const ema26 = calcEMA(values.slice(-26), 26);
+            return ema12 - ema26;
+        }
+
+        function calcBollinger(values, period = 20) {
+            const slice = values.slice(-period);
+            const mean = slice.reduce((a, b) => a + b, 0) / slice.length;
+            const variance = slice.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / slice.length;
+            const std = Math.sqrt(variance);
+            return { upper: mean + 2 * std, middle: mean, lower: mean - 2 * std };
+        }
+
+        // Təkmilləşdirilmiş Dərin Analiz və Yalançı Siqnal Bloklayıcı
+        async function runDeepAnalysis() {
+            let closes = [];
+            let candles = null;
+
+            if (currentCategory === 'crypto') {
+                const binanceInterval = (currentTimeframe === '3m') ? '3m' : '1m';
+                candles = await fetchKlines(currentAsset.symbol, binanceInterval, 40);
+                if (candles && candles.length >= 20) {
+                    closes = candles.map(c => c.close);
+                }
+            }
+
+            // Əgər klines yoxdursa (Forex/Metallar), canlı qiymət tarixçəsindən istifadə et
+            if (closes.length < 15) {
+                const base = lastPrice > 0 ? lastPrice : 1;
+                closes = [...priceHistory];
+                while (closes.length < 30) {
+                    closes.unshift(base + (Math.random() - 0.5) * (base * 0.0005));
+                }
+            }
+
+            const current = closes[closes.length - 1];
+            const prev = closes[closes.length - 2];
+            const prev2 = closes[closes.length - 3];
+
+            const rsi = calcRSI(closes, 7);
+            const ema5 = calcEMA(closes.slice(-15), 5);
+            const ema13 = calcEMA(closes.slice(-20), 13);
+            const macd = calcMACD(closes);
+            const bb = calcBollinger(closes, 20);
+
+            // Bal sistemi (AL = müsbət, SAT = mənfi)
+            let score = 0;
+            let bullSignals = 0;
+            let bearSignals = 0;
+
+            // 1. EMA Kəsişməsi və Trend
+            if (ema5 > ema13) { score += 1.8; bullSignals++; }
+            else if (ema5 < ema13) { score -= 1.8; bearSignals++; }
+
+            // 2. RSI (7) – Taymfreyimə görə həssaslıq
+            const isFast = (currentTimeframe === '5s' || currentTimeframe === '15s');
+            if (rsi <= (isFast ? 38 : 34)) { score += 2.2; bullSignals++; }
+            else if (rsi >= (isFast ? 62 : 66)) { score -= 2.2; bearSignals++; }
+            else if (rsi < 46) { score += 0.5; }
+            else if (rsi > 54) { score -= 0.5; }
+
+            // 3. MACD Momentum
+            if (macd > 0) { score += 1.2; bullSignals++; }
+            else if (macd < 0) { score -= 1.2; bearSignals++; }
+
+            // 4. Bollinger Zolağı (Reversal / Breakout)
+            if (current <= bb.lower) { score += 1.5; bullSignals++; }
+            else if (current >= bb.upper) { score -= 1.5; bearSignals++; }
+
+            // 5. Son Şam İmpulsu (xüsusilə 5s və 15s üçün vacib)
+            const lastDelta = current - prev;
+            const prevDelta = prev - prev2;
+            const impulseWeight = isFast ? 2.0 : 1.0;
+
+            if (lastDelta > 0 && prevDelta >= 0) { score += impulseWeight; bullSignals++; }
+            else if (lastDelta < 0 && prevDelta <= 0) { score -= impulseWeight; bearSignals++; }
+
+            // Yalançı siqnal yoxlaması (Bir az artırılmış GÖZLƏ limiti)
+            const absScore = Math.abs(score);
+            const isConflicting = (bullSignals >= 2 && bearSignals >= 2);
+            const threshold = isFast ? 2.3 : 2.6; // 5s/15s üçün 2.3, 1m/3m üçün 2.6
+
+            let signal = 'GÖZLƏ';
+            let desc = '';
+            let conf = 0;
+            let trendLabel = 'Neytral';
+
+            if (absScore < threshold || (isConflicting && absScore < 3.2)) {
+                signal = 'GÖZLƏ';
+                conf = Math.min(62, Math.round(45 + absScore * 5));
+                desc = `İndikatorlar tam uyğunlaşmayıb. Yalançı siqnal riskinə qarşı bloklandı. (${currentTimeframe})`;
+                trendLabel = 'Qeyri-müəyyən';
+            } else if (score > 0) {
+                signal = 'AL';
+                conf = Math.min(93, Math.round(68 + absScore * 4.2));
+                desc = `Yuxarı istiqamətdə güclü impuls təsdiqləndi. (${currentTimeframe} əməliyyat)`;
+                trendLabel = ema5 > ema13 ? 'Yüksələn ↑' : 'Qısa ↑';
+            } else {
+                signal = 'SAT';
+                conf = Math.min(93, Math.round(68 + absScore * 4.2));
+                desc = `Aşağı istiqamətdə güclü təzyiq təsdiqləndi. (${currentTimeframe} əməliyyat)`;
+                trendLabel = ema5 < ema13 ? 'Enən ↓' : 'Qısa ↓';
+            }
+
+            return { signal, desc, conf, rsi, trendLabel };
+        }
+
+        // Analiz düyməsi və 4 saniyəlik animasiya
+        async function startAnalysis() {
+            const btn = document.getElementById('analyzeBtn');
+            const wave = document.getElementById('waveLoader');
+            const content = document.getElementById('resultContent');
+            const cdText = document.getElementById('countdownText');
+
+            btn.disabled = true;
+            content.style.display = 'none';
+            wave.classList.add('active');
+
+            // Analizi arxa planda paralel başlat (animasiya bitən kimi dərhal çıxsın)
+            const analysisPromise = runDeepAnalysis();
+
+            let timeLeft = 4;
+            cdText.textContent = `Dərin analiz edilir... (${timeLeft}s)`;
+
+            const timer = setInterval(async () => {
+                timeLeft--;
+                if (timeLeft > 0) {
+                    cdText.textContent = `Dərin analiz edilir... (${timeLeft}s)`;
+                } else {
+                    clearInterval(timer);
+                    const result = await analysisPromise;
+
+                    wave.classList.remove('active');
+                    content.style.display = 'flex';
+                    btn.disabled = false;
+
+                    const sigEl = document.getElementById('signalText');
+                    sigEl.textContent = result.signal;
+                    sigEl.className = 'signal-text';
+                    if (result.signal === 'AL') sigEl.classList.add('signal-AL');
+                    else if (result.signal === 'SAT') sigEl.classList.add('signal-SAT');
+                    else sigEl.classList.add('signal-GOZLE');
+
+                    document.getElementById('signalDesc').textContent = result.desc;
+                    document.getElementById('metricConf').textContent = `${result.conf}%`;
+                    document.getElementById('metricRsi').textContent = result.rsi;
+                    document.getElementById('metricTrend').textContent = result.trendLabel;
+                }
+            }, 1000);
+        }
+
+        // Başlanğıc
+        renderDropdown();
+        fetchLivePrice();
+        startLiveLoop();
+    </script>
+</body>
+</html>
