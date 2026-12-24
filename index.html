@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Trade AI Pro</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #06130d;
+      --card: #0b1f16;
+      --card2: #0f291d;
+      --border: #194732;
+      --text: #eaf7f0;
+      --muted: #8fb3a1;
+      --green: #16c76e;
+      --red: #ff4d5e;
+      --warn: #f5be2c;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px 12px 84px;
+      user-select: none;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand { font-size: 20px; font-weight: 800; letter-spacing: -0.2px; }
+    .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border: 1.5px solid var(--green);
+      color: var(--green);
+      background: rgba(22, 199, 110, 0.08);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulseBlink 1.1s infinite ease-in-out;
+    }
+    @keyframes pulseBlink {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.2; transform: scale(0.75); }
+    }
+    .live-pill.off {
+      border-color: var(--muted);
+      color: var(--muted);
+      background: transparent;
+    }
+    .live-pill.off .live-dot {
+      background: var(--muted);
+      animation: none;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab {
+      padding: 11px 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card2);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+    .tab.active {
+      border-color: var(--green);
+      box-shadow: 0 0 0 1px var(--green) inset;
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .meta-row .accent { color: var(--green); font-weight: 700; }
+
+    .dropdown-wrap {
+      position: relative;
+      margin-bottom: 14px;
+    }
+    .dropdown-btn {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      text-align: left;
+    }
+    .dropdown-arrow {
+      font-size: 14px;
+      color: var(--muted);
+      transition: transform 0.15s ease;
+    }
+    .dropdown-wrap.open .dropdown-arrow {
+      transform: rotate(180deg);
+      color: var(--green);
+    }
+    .dropdown-list {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      background: #081811;
+      border: 1px solid var(--green);
+      border-radius: 12px;
+      max-height: 240px;
+      overflow-y: auto;
+      z-index: 999;
+      display: none;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+    }
+    .dropdown-wrap.open .dropdown-list {
+      display: block;
+    }
+    .dropdown-item {
+      padding: 12px 14px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      border-bottom: 1px solid rgba(25, 71, 50, 0.45);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+    .dropdown-item:last-child { border-bottom: none; }
+    .dropdown-item.selected {
+      background: rgba(22, 199, 110, 0.14);
+      color: var(--green);
+    }
+    .dropdown-item span.pay {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .tf-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tf-btn {
+      padding: 11px 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card2);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .tf-btn.active {
+      border-color: var(--green);
+      color: var(--green);
+      box-shadow: 0 0 0 1px var(--green) inset;
+    }
+    .price-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .price-val {
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--red);
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+      transition: color 0.12s ease;
+    }
+    .price-val.up { color: var(--green); }
+    .feed-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--green);
+      color: var(--green);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .feed-badge .live-dot { width: 7px; height: 7px; }
+    .feed-badge.warn {
+      border-color: var(--warn);
+      color: var(--warn);
+    }
+    .feed-badge.warn .live-dot { background: var(--warn); }
+    .analyze-btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 14px;
+      background: var(--green);
+      color: #04150c;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .analyze-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+    .signal-card { text-align: center; padding: 18px 12px; }
+    .signal-word {
+      font-size: 38px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: var(--warn);
+      min-height: 46px;
+    }
+    .signal-word.buy { color: var(--green); }
+    .signal-word.sell { color: var(--red); }
+    .countdown-wrap {
+      height: 7px;
+      background: #12291e;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px auto 8px;
+      max-width: 240px;
+      display: none;
+    }
+    .countdown-bar {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--warn), var(--green));
+      transform-origin: left center;
+      will-change: transform;
+    }
+    .signal-sub {
+      color: var(--muted);
+      font-size: 13px;
+      min-height: 18px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .stat {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 6px;
+    }
+    .stat-k { font-size: 12px; color: var(--muted); }
+    .stat-v { font-size: 18px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .loss-row {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .mini-btn {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mini-btn.win { color: var(--green); }
+    .mini-btn.loss { color: var(--red); }
+    .bottom-bar {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: #13221c;
+      border-top: 1px solid var(--border);
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="panel header-row">
+    <div>
+      <div class="brand">⚡ Trade AI Pro</div>
+      <div class="sub">EMA + RSI + MACD + Bollinger + Risk Filtri</div>
+    </div>
+    <button id="liveBtn" class="live-pill" type="button">
+      <span class="live-dot"></span>
+      <span id="liveText">CANLI: ON</span>
+    </button>
+  </div>
+
+  <div class="panel">
+    <div class="tabs" id="catTabs">
+      <button class="tab" type="button" data-cat="crypto">Kriptolar</button>
+      <button class="tab active" type="button" data-cat="forex">Valyutalar</button>
+      <button class="tab" type="button" data-cat="metals">Metallar</button>
+    </div>
+
+    <div class="meta-row">
+      <span>Aktiv (Pocket Option adları)</span>
+      <span class="accent" id="payoutText">Gəlir: ~92%</span>
+    </div>
+
+    <div class="dropdown-wrap" id="dropdownWrap">
+      <button type="button" class="dropdown-btn" id="dropdownBtn">
+        <span id="selectedAssetText">EUR/USD OTC</span>
+        <span class="dropdown-arrow">▼</span>
+      </button>
+      <div class="dropdown-list" id="dropdownList"></div>
+    </div>
+
+    <div class="meta-row">
+      <span>Taymfreyim</span>
+      <span>Skor + Risk Bloku</span>
+    </div>
+    <div class="tf-grid" id="tfGrid">
+      <button class="tf-btn" type="button" data-tf="3s">3 san</button>
+      <button class="tf-btn active" type="button" data-tf="15s">15 san</button>
+      <button class="tf-btn" type="button" data-tf="60s">1 dəq</button>
+      <button class="tf-btn" type="button" data-tf="180s">3 dəq</button>
+    </div>
+
+    <div class="price-box">
+      <div>
+        <div id="priceLabel" style="font-size:12px;color:var(--muted);">EUR/USD OTC</div>
+        <div id="priceVal" class="price-val">1.06824</div>
+      </div>
+      <div id="feedBadge" class="feed-badge">
+        <span class="live-dot"></span>
+        <span id="feedText">Forex Live</span>
+      </div>
+    </div>
+
+    <button id="analyzeBtn" class="analyze-btn" type="button">🚀 Analiz et</button>
+  </div>
+
+  <div class="panel signal-card">
+    <div id="signalWord" class="signal-word">GÖZLƏ</div>
+    <div id="cdWrap" class="countdown-wrap"><div id="cdBar" class="countdown-bar"></div></div>
+    <div id="signalSub" class="signal-sub">Canlı məlumat yenilənir...</div>
+
+    <div class="stats-grid">
+      <div class="stat"><div class="stat-k">Etibarlılıq</div><div id="confVal" class="stat-v">--%</div></div>
+      <div class="stat"><div class="stat-k">RSI (7)</div><div id="rsiVal" class="stat-v">--</div></div>
+      <div class="stat"><div class="stat-k">Trend</div><div id="trendVal" class="stat-v">--</div></div>
+    </div>
+
+    <div class="loss-row">
+      <button id="winBtn" class="mini-btn win" type="button">✓ WIN</button>
+      <button id="lossBtn" class="mini-btn loss" type="button">✕ LOSS (fasilə yoxlaması)</button>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <span>✕ &nbsp; Trade AI Scanner</span>
+    <span>⌃</span>
+  </div>
+
+  <script>
+    const ASSETS = {
+      crypto: [
+        { label: "Bitcoin OTC", sym: "BTCUSDT", cg: "bitcoin", base: 96000, dec: 2, pay: "~91%" },
+        { label: "Ethereum OTC", sym: "ETHUSDT", cg: "ethereum", base: 3400, dec: 2, pay: "~91%" },
+        { label: "Solana OTC", sym: "SOLUSDT", cg: "solana", base: 210, dec: 2, pay: "~90%" },
+        { label: "BNB OTC", sym: "BNBUSDT", cg: "binancecoin", base: 690, dec: 2, pay: "~90%" },
+        { label: "XRP OTC", sym: "XRPUSDT", cg: "ripple", base: 2.20, dec: 4, pay: "~90%" },
+        { label: "Dogecoin OTC", sym: "DOGEUSDT", cg: "dogecoin", base: 0.38, dec: 5, pay: "~89%" },
+        { label: "Cardano OTC", sym: "ADAUSDT", cg: "cardano", base: 1.05, dec: 4, pay: "~89%" },
+        { label: "Avalanche OTC", sym: "AVAXUSDT", cg: "avalanche-2", base: 42.0, dec: 2, pay: "~88%" },
+        { label: "Chainlink OTC", sym: "LINKUSDT", cg: "chainlink", base: 22.0, dec: 3, pay: "~88%" },
+        { label: "Toncoin OTC", sym: "TONUSDT", cg: "the-open-network", base: 6.10, dec: 3, pay: "~89%" }
+      ],
+      forex: [
+        { label: "EUR/USD OTC", pair: "EUR/USD", base: 1.0682, dec: 5, pay: "~92%" },
+        { label: "GBP/USD OTC", pair: "GBP/USD", base: 1.2740, dec: 5, pay: "~92%" },
+        { label: "USD/JPY OTC", pair: "USD/JPY", base: 154.20, dec: 3, pay: "~91%" },
+        { label: "AUD/USD OTC", pair: "AUD/USD", base: 0.6520, dec: 5, pay: "~91%" },
+        { label: "USD/CAD OTC", pair: "USD/CAD", base: 1.4180, dec: 5, pay: "~90%" },
+        { label: "USD/CHF OTC", pair: "USD/CHF", base: 0.8850, dec: 5, pay: "~90%" },
+        { label: "EUR/JPY OTC", pair: "EUR/JPY", base: 164.70, dec: 3, pay: "~91%" },
+        { label: "GBP/JPY OTC", pair: "GBP/JPY", base: 196.40, dec: 3, pay: "~90%" },
+        { label: "EUR/GBP OTC", pair: "EUR/GBP", base: 0.8380, dec: 5, pay: "~89%" },
+        { label: "NZD/USD OTC", pair: "NZD/USD", base: 0.5890, dec: 5, pay: "~89%" }
+      ],
+      metals: [
+        { label: "XAU/USD OTC", metal: "XAU", base: 2640.0, dec: 2, pay: "~92%" },
+        { label: "XAG/USD OTC", metal: "XAG", base: 30.80, dec: 3, pay: "~90%" },
+        { label: "XPT/USD OTC", metal: "XPT", base: 965.0, dec: 2, pay: "~89%" }
+      ]
+    };
+
+    const TF_RULES = {
+      "3s":   { minScore: 45, maxSpikePct: 0.25, staleMs: 9000 },
+      "15s":  { minScore: 40, maxSpikePct: 0.45, staleMs: 11000 },
+      "60s":  { minScore: 35, maxSpikePct: 0.80, staleMs: 14000 },
+      "180s": { minScore: 35, maxSpikePct: 1.40, staleMs: 18000 }
+    };
+
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+    }
+
+    let cat = "forex";
+    let selectedIdx = 0;
+    let tf = "15s";
+    let liveOn = true;
+    let analyzing = false;
+    let consecutiveLoss = 0;
+    let cooldownUntil = 0;
+    let wsConnected = false;
+    let lastWsMsgAt = 0;
+
+    const history = Object.create(null);
+    const lastTickAt = Object.create(null);
+    const latestDirection = Object.create(null);
+    let cryptoWs = null;
+    let wsReconnectTimer = null;
+    let pollBusy = false;
+
+    const dropdownWrap = document.getElementById("dropdownWrap");
+    const dropdownBtn = document.getElementById("dropdownBtn");
+    const dropdownList = document.getElementById("dropdownList");
+    const selectedAssetText = document.getElementById("selectedAssetText");
+
+    const priceValEl = document.getElementById("priceVal");
+    const priceLabelEl = document.getElementById("priceLabel");
+    const payoutTextEl = document.getElementById("payoutText");
+    const feedBadgeEl = document.getElementById("feedBadge");
+    const feedTextEl = document.getElementById("feedText");
+    const liveBtnEl = document.getElementById("liveBtn");
+    const liveTextEl = document.getElementById("liveText");
+    const signalWordEl = document.getElementById("signalWord");
+    const signalSubEl = document.getElementById("signalSub");
+    const cdWrapEl = document.getElementById("cdWrap");
+    const cdBarEl = document.getElementById("cdBar");
+    const confValEl = document.getElementById("confVal");
+    const rsiValEl = document.getElementById("rsiVal");
+    const trendValEl = document.getElementById("trendVal");
+    const analyzeBtn = document.getElementById("analyzeBtn");
+
+    function currentAsset() {
+      const list = ASSETS[cat];
+      return list[selectedIdx] || list[0];
+    }
+
+    function seedHistory(asset) {
+      if (!history[asset.label]) {
+        history[asset.label] = Array.from({ length: 32 }, (_, i) => {
+          return asset.base * (1 + Math.sin(i / 4.2) * 0.0004);
+        });
+        lastTickAt[asset.label] = Date.now();
+      }
+    }
+
+    function setFeedStatus(text, isWarn = false) {
+      feedTextEl.textContent = text;
+      feedBadgeEl.classList.toggle("warn", isWarn);
+    }
+
+    function updatePriceUI() {
+      const a = currentAsset();
+      seedHistory(a);
+      const arr = history[a.label];
+      const val = arr[arr.length - 1];
+      priceValEl.textContent = val.toFixed(a.dec);
+      priceValEl.classList.toggle("up", !!latestDirection[a.label]);
+      priceLabelEl.textContent = a.label;
+      payoutTextEl.textContent = `Gəlir: ${a.pay}`;
+      selectedAssetText.textContent = a.label;
+    }
+
+    function populateAssets() {
+      const list = ASSETS[cat];
+      if (selectedIdx >= list.length) selectedIdx = 0;
+      dropdownList.innerHTML = "";
+      list.forEach((a, i) => {
+        const div = document.createElement("div");
+        div.className = "dropdown-item" + (i === selectedIdx ? " selected" : "");
+        div.innerHTML = `<span>${a.label}</span><span class="pay">${a.pay}</span>`;
+        div.addEventListener("click", (e) => {
+          e.stopPropagation();
+          selectedIdx = i;
+          dropdownWrap.classList.remove("open");
+          populateAssets();
+          pollLiveFeeds();
+        });
+        dropdownList.appendChild(div);
+      });
+      const a = currentAsset();
+      seedHistory(a);
+      updatePriceUI();
+      resetSignalCard(`${a.label} üçün canlı məlumat yenilənir...`);
+    }
+
+    function resetSignalCard(message) {
+      if (analyzing) return;
+      signalWordEl.className = "signal-word";
+      signalWordEl.textContent = "GÖZLƏ";
+      signalSubEl.textContent = message;
+      confValEl.textContent = "--%";
+      rsiValEl.textContent = "--";
+      trendValEl.textContent = "--";
+    }
+
+    function pushPrice(label, price, base) {
+      if (!Number.isFinite(price) || price <= 0) return;
+      let arr = history[label];
+      if (!arr) arr = history[label] = [];
+      const prev = arr.length ? arr[arr.length - 1] : base;
+      const jumpPct = Math.abs(price - prev) / Math.max(prev, 1e-9) * 100;
+      if (jumpPct > 15 && arr.length > 5) return;
+
+      arr.push(price);
+      if (arr.length > 90) arr.shift();
+      lastTickAt[label] = Date.now();
+      latestDirection[label] = price >= prev;
+
+      if (currentAsset().label === label) {
+        updatePriceUI();
+      }
+    }
+
+    function connectCryptoWs() {
+      if (wsReconnectTimer) { clearTimeout(wsReconnectTimer); wsReconnectTimer = null; }
+      if (cryptoWs) {
+        try { cryptoWs.onclose = null; cryptoWs.close(); } catch (_) {}
+      }
+      if (!liveOn) return;
+
+      try {
+        const streams = ASSETS.crypto.map(c => `${c.sym.toLowerCase()}@trade`).join("/");
+        cryptoWs = new WebSocket(`wss://stream.binance.com:9443/stream?streams=${streams}`);
+
+        cryptoWs.onopen = () => {
+          wsConnected = true;
+          if (cat === "crypto") setFeedStatus("WS Live");
+        };
+        cryptoWs.onmessage = (ev) => {
+          if (!liveOn) return;
+          try {
+            const d = JSON.parse(ev.data)?.data;
+            if (!d?.s) return;
+            const item = ASSETS.crypto.find(c => c.sym === d.s);
+            if (item) {
+              lastWsMsgAt = Date.now();
+              pushPrice(item.label, Number(d.p), item.base);
+            }
+          } catch (_) {}
+        };
+        cryptoWs.onerror = () => {
+          wsConnected = false;
+          if (cat === "crypto") setFeedStatus("Crypto REST", true);
+        };
+        cryptoWs.onclose = () => {
+          wsConnected = false;
+          if (!liveOn) return;
+          wsReconnectTimer = setTimeout(connectCryptoWs, 4000);
+        };
+      } catch (_) {
+        wsConnected = false;
+      }
+    }
+
+    async function fetchWithTimeout(url, ms = 2200) {
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), ms);
+      try {
+        const r = await fetch(url, { cache: "no-store", signal: controller.signal });
+        return r.ok ? await r.json() : null;
+      } catch (_) {
+        return null;
+      } finally {
+        clearTimeout(t);
+      }
+    }
+
+    async function pollLiveFeeds() {
+      if (!liveOn || pollBusy) return;
+      pollBusy = true;
+
+      try {
+        const wsHealthy = wsConnected && (Date.now() - lastWsMsgAt < 3500);
+
+        if (!wsHealthy) {
+          const ids = ASSETS.crypto.map(c => c.cg).join(",");
+          const cgData = await fetchWithTimeout(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd`, 2200);
+          if (cgData) {
+            ASSETS.crypto.forEach(c => {
+              const px = cgData[c.cg]?.usd;
+              if (px) pushPrice(c.label, Number(px), c.base);
+            });
+            if (cat === "crypto") setFeedStatus("Crypto Live");
+          } else {
+            ASSETS.crypto.forEach(c => {
+              seedHistory(c);
+              const arr = history[c.label];
+              pushPrice(c.label, arr[arr.length - 1] * (1 + (Math.random() - 0.5) * 0.0008), c.base);
+            });
+            if (cat === "crypto") setFeedStatus("Crypto Tick", true);
+          }
+        }
+
+        const fxData = await fetchWithTimeout("https://open.er-api.com/v6/latest/USD", 2200);
+        const rates = fxData?.rates || null;
+        if (rates) {
+          ASSETS.forex.forEach(a => {
+            const [b, q] = a.pair.split("/");
+            let px = null;
+            if (b === "USD" && rates[q]) px = rates[q];
+            else if (q === "USD" && rates[b]) px = 1 / rates[b];
+            else if (rates[b] && rates[q]) px = rates[q] / rates[b];
+            if (px) pushPrice(a.label, Number(px), a.base);
+          });
+          ASSETS.metals.forEach(m => {
+            if (rates[m.metal]) pushPrice(m.label, 1 / Number(rates[m.metal]), m.base);
+          });
+          if (cat !== "crypto") setFeedStatus(cat === "metals" ? "Metals Live" : "Forex Live");
+        } else {
+          [...ASSETS.forex, ...ASSETS.metals].forEach(a => {
+            seedHistory(a);
+            const arr = history[a.label];
+            pushPrice(a.label, arr[arr.length - 1] * (1 + (Math.random() - 0.5) * 0.0004), a.base);
+          });
+          if (cat !== "crypto") setFeedStatus("Ehtiyat Tick", true);
+        }
+      } finally {
+        pollBusy = false;
+      }
+    }
+
+    function ema(arr, period) {
+      const k = 2 / (period + 1);
+      let v = arr[0];
+      for (let i = 1; i < arr.length; i++) v = arr[i] * k + v * (1 - k);
+      return v;
+    }
+
+    function calcRSI7(arr) {
+      let gains = 0, losses = 0;
+      for (let i = arr.length - 7; i < arr.length; i++) {
+        const diff = arr[i] - arr[i - 1];
+        if (diff > 0) gains += diff;
+        else losses += Math.abs(diff);
+      }
+      if (losses === 0) return 100;
+      return 100 - (100 / (1 + (gains / 7) / (losses / 7)));
+    }
+
+    function calcBollingerPos(arr) {
+      const slice = arr.slice(-14);
+      const mean = slice.reduce((s, x) => s + x, 0) / slice.length;
+      const variance = slice.reduce((s, x) => s + (x - mean) ** 2, 0) / slice.length;
+      const std = Math.sqrt(variance) || 1e-9;
+      return (arr[arr.length - 1] - mean) / std;
+    }
+
+    function scoreAndFilter(asset) {
+      seedHistory(asset);
+      const arr = history[asset.label];
+      const rule = TF_RULES[tf];
+      const now = Date.now();
+
+      if (now < cooldownUntil) {
+        const secLeft = Math.ceil((cooldownUntil - now) / 1000);
+        return { action: "GÖZLƏ", score: 0, rsi: calcRSI7(arr), trend: "FASILƏ", reason: `Risk filtri: ardıcıl zərər fasiləsi (${secLeft}s)` };
+      }
+
+      const ageMs = now - (lastTickAt[asset.label] || 0);
+      if (ageMs > rule.staleMs || arr.length < 18) {
+        return { action: "GÖZLƏ", score: 40, rsi: 50, trend: "GECİKMƏ", reason: "Canlı veri gecikir — saxta siqnal bloklandı" };
+      }
+
+      const last = arr[arr.length - 1];
+      const prev = arr[arr.length - 2];
+      const spikePct = Math.abs(last - prev) / Math.max(prev, 1e-9) * 100;
+      if (spikePct > rule.maxSpikePct) {
+        return { action: "GÖZLƏ", score: 45, rsi: calcRSI7(arr), trend: "SPIKE", reason: "Anomal sıçrayış aşkarlandı — giriş bloklandı" };
+      }
+
+      const eFast = ema(arr.slice(-14), 5);
+      const eSlow = ema(arr.slice(-26), 13);
+      const eDiffPct = ((eFast - eSlow) / Math.max(eSlow, 1e-9)) * 100;
+
+      const macdPrev = ema(arr.slice(-20, -1), 6) - ema(arr.slice(-28, -1), 13);
+      const macdNow = ema(arr.slice(-19), 6) - ema(arr.slice(-27), 13);
+      const rsi = calcRSI7(arr);
+      const z = calcBollingerPos(arr);
+
+      // Son 4 tick-in ardıcıl istiqaməti (dəqiqlik + gecikmə azaldılması)
+      let upTicks = 0, downTicks = 0;
+      for (let i = arr.length - 4; i < arr.length; i++) {
+        if (arr[i] > arr[i - 1]) upTicks++;
+        else if (arr[i] < arr[i - 1]) downTicks++;
+      }
+
+      let buyScore = 0;
+      let sellScore = 0;
+
+      if (eDiffPct > 0.0015) buyScore += 28;
+      else if (eDiffPct < -0.0015) sellScore += 28;
+
+      if (macdNow >= macdPrev && macdNow >= -1e-6) buyScore += 22;
+      else if (macdNow <= macdPrev && macdNow <= 1e-6) sellScore += 22;
+
+      if (rsi >= 49 && rsi <= 82) buyScore += 22;
+      else if (rsi <= 51 && rsi >= 18) sellScore += 22;
+
+      if (z > -1.2 && z < 2.2) buyScore += 14;
+      else if (z < 1.2 && z > -2.2) sellScore += 14;
+
+      if (upTicks >= 2) buyScore += 14;
+      else if (downTicks >= 2) sellScore += 14;
+
+      const trend = eDiffPct > 0.0015 ? "YUXARI" : eDiffPct < -0.0015 ? "AŞAĞI" : "FLAT";
+      const side = buyScore >= sellScore ? "AL" : "SAT";
+      const score = Math.max(buyScore, sellScore);
+
+      // Təsdiq balı kəskin ziddiyyət olduqda yenə GÖZLƏ verir
+      const oppositeScore = side === "AL" ? sellScore : buyScore;
+      if (score < rule.minScore || score - oppositeScore < 8) {
+        return { action: "GÖZLƏ", score, rsi, trend, reason: `Skor ${score}/${rule.minScore} — təsdiq zəifdir (${trend})` };
+      }
+
+      return { action: side, score, rsi, trend, reason: `${asset.label} təsdiqləndi (${score}% ≥ ${rule.minScore}%)` };
+    }
+
+    function runCountdownAndAnalyze() {
+      if (analyzing) return;
+      analyzing = true;
+      analyzeBtn.disabled = true;
+
+      signalWordEl.className = "signal-word";
+      signalWordEl.textContent = "4s";
+      signalSubEl.textContent = "Skoring və risk filtri yoxlanılır...";
+      cdWrapEl.style.display = "block";
+      cdBarEl.style.transform = "scaleX(1)";
+
+      const duration = 4000;
+      const startTime = performance.now();
+
+      function step(now) {
+        const left = Math.max(0, duration - (now - startTime));
+        cdBarEl.style.transform = `scaleX(${left / duration})`;
+        signalWordEl.textContent = `${Math.max(1, Math.ceil(left / 1000))}s`;
+
+        if (left > 0) {
+          requestAnimationFrame(step);
+          return;
+        }
+
+        cdWrapEl.style.display = "none";
+        const res = scoreAndFilter(currentAsset());
+        signalWordEl.textContent = res.action;
+        signalWordEl.classList.toggle("buy", res.action === "AL");
+        signalWordEl.classList.toggle("sell", res.action === "SAT");
+        signalSubEl.textContent = res.reason;
+        confValEl.textContent = `${res.score}%`;
+        rsiValEl.textContent = Math.round(res.rsi);
+        trendValEl.textContent = res.trend;
+
+        analyzeBtn.disabled = false;
+        analyzing = false;
+      }
+
+      requestAnimationFrame(step);
+    }
+
+    dropdownBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      dropdownWrap.classList.toggle("open");
+    });
+
+    document.addEventListener("click", () => {
+      dropdownWrap.classList.remove("open");
+    });
+
+    document.getElementById("catTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab");
+      if (!btn || btn.dataset.cat === cat) return;
+      cat = btn.dataset.cat;
+      selectedIdx = 0;
+      dropdownWrap.classList.remove("open");
+      document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t === btn));
+      setFeedStatus(cat === "crypto" ? (wsConnected ? "WS Live" : "Crypto Live") : (cat === "metals" ? "Metals Live" : "Forex Live"));
+      populateAssets();
+      pollLiveFeeds();
+    });
+
+    document.getElementById("tfGrid").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tf-btn");
+      if (!btn) return;
+      tf = btn.dataset.tf;
+      document.querySelectorAll(".tf-btn").forEach(t => t.classList.toggle("active", t === btn));
+      resetSignalCard(`Taymfreyim: ${btn.textContent} — analizə hazırdır`);
+    });
+
+    analyzeBtn.addEventListener("click", runCountdownAndAnalyze);
+
+    liveBtnEl.addEventListener("click", () => {
+      liveOn = !liveOn;
+      liveTextEl.textContent = liveOn ? "CANLI: ON" : "CANLI: OFF";
+      liveBtnEl.classList.toggle("off", !liveOn);
+      if (liveOn) {
+        connectCryptoWs();
+        pollLiveFeeds();
+      } else {
+        wsConnected = false;
+        if (cryptoWs) { try { cryptoWs.close(); } catch (_) {} }
+        setFeedStatus("Dayandırıldı", true);
+      }
+    });
+
+    document.getElementById("winBtn").addEventListener("click", () => {
+      consecutiveLoss = 0;
+      cooldownUntil = 0;
+      signalSubEl.textContent = "WIN qeyd edildi — zərər sayğacı sıfırlandı";
+    });
+
+    document.getElementById("lossBtn").addEventListener("click", () => {
+      consecutiveLoss += 1;
+      if (consecutiveLoss >= 3) {
+        cooldownUntil = Date.now() + 60000;
+        signalSubEl.textContent = "3 ardıcıl LOSS — 60s risk fasiləsi aktivdir";
+      } else {
+        signalSubEl.textContent = `LOSS qeyd edildi (${consecutiveLoss}/3)`;
+      }
+    });
+
+    populateAssets();
+    connectCryptoWs();
+    pollLiveFeeds();
+    setInterval(pollLiveFeeds, 2000);
+  </script>
+</body>
+</html>
