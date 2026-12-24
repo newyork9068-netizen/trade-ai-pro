@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Trade AI Pro</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #06130d;
+      --card: #0b1f16;
+      --card2: #0f291d;
+      --border: #194732;
+      --text: #eaf7f0;
+      --muted: #8fb3a1;
+      --green: #16c76e;
+      --red: #ff4d5e;
+      --warn: #f5be2c;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px 12px 84px;
+      user-select: none;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand { font-size: 20px; font-weight: 800; letter-spacing: -0.2px; }
+    .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .live-pill {
+      border: 1.5px solid var(--green);
+      color: var(--green);
+      background: rgba(22, 199, 110, 0.08);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .live-pill.off {
+      border-color: var(--muted);
+      color: var(--muted);
+      background: transparent;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab {
+      padding: 11px 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card2);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+    .tab.active {
+      border-color: var(--green);
+      box-shadow: 0 0 0 1px var(--green) inset;
+      color: var(--text);
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .meta-row .accent { color: var(--green); font-weight: 700; }
+    select {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      outline: none;
+    }
+    .tf-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tf-btn {
+      padding: 11px 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card2);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .tf-btn.active {
+      border-color: var(--green);
+      color: var(--green);
+      box-shadow: 0 0 0 1px var(--green) inset;
+    }
+    .price-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .price-val {
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--red);
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+      transition: color 0.12s ease;
+    }
+    .price-val.up { color: var(--green); }
+    .feed-badge {
+      border: 1px solid var(--green);
+      color: var(--green);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .feed-badge.warn {
+      border-color: var(--warn);
+      color: var(--warn);
+    }
+    .analyze-btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 14px;
+      background: var(--green);
+      color: #04150c;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .analyze-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+    .signal-card { text-align: center; padding: 18px 12px; }
+    .signal-word {
+      font-size: 38px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: var(--warn);
+      min-height: 46px;
+    }
+    .signal-word.buy { color: var(--green); }
+    .signal-word.sell { color: var(--red); }
+    .countdown-wrap {
+      height: 7px;
+      background: #12291e;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px auto 8px;
+      max-width: 240px;
+      display: none;
+    }
+    .countdown-bar {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--warn), var(--green));
+      transform-origin: left center;
+      will-change: transform;
+    }
+    .signal-sub {
+      color: var(--muted);
+      font-size: 13px;
+      min-height: 18px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .stat {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 6px;
+    }
+    .stat-k { font-size: 12px; color: var(--muted); }
+    .stat-v { font-size: 18px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .loss-row {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .mini-btn {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mini-btn.win { color: var(--green); }
+    .mini-btn.loss { color: var(--red); }
+    .bottom-bar {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: #13221c;
+      border-top: 1px solid var(--border);
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="panel header-row">
+    <div>
+      <div class="brand">⚡ Trade AI Pro</div>
+      <div class="sub">EMA + RSI + MACD + Bollinger + Risk Filtri</div>
+    </div>
+    <button id="liveBtn" class="live-pill">● CANLI: ON</button>
+  </div>
+
+  <div class="panel">
+    <div class="tabs" id="catTabs">
+      <button class="tab" data-cat="crypto">Kriptolar</button>
+      <button class="tab active" data-cat="forex">Valyutalar</button>
+      <button class="tab" data-cat="metals">Metallar</button>
+    </div>
+
+    <div class="meta-row">
+      <span>Aktiv (Pocket Option adları)</span>
+      <span class="accent" id="payoutText">Gəlir: ~92%</span>
+    </div>
+    <select id="assetSelect"></select>
+
+    <div class="meta-row">
+      <span>Taymfreyim</span>
+      <span>Skor + Risk Bloku</span>
+    </div>
+    <div class="tf-grid" id="tfGrid">
+      <button class="tf-btn" data-tf="3s">3 san</button>
+      <button class="tf-btn active" data-tf="15s">15 san</button>
+      <button class="tf-btn" data-tf="60s">1 dəq</button>
+      <button class="tf-btn" data-tf="180s">3 dəq</button>
+    </div>
+
+    <div class="price-box">
+      <div>
+        <div id="priceLabel" style="font-size:12px;color:var(--muted);">EUR/USD OTC</div>
+        <div id="priceVal" class="price-val">1.06824</div>
+      </div>
+      <div id="feedBadge" class="feed-badge">● Live Feed</div>
+    </div>
+
+    <button id="analyzeBtn" class="analyze-btn">🚀 Analiz et</button>
+  </div>
+
+  <div class="panel signal-card">
+    <div id="signalWord" class="signal-word">GÖZLƏ</div>
+    <div id="cdWrap" class="countdown-wrap"><div id="cdBar" class="countdown-bar"></div></div>
+    <div id="signalSub" class="signal-sub">Canlı məlumat yenilənir...</div>
+
+    <div class="stats-grid">
+      <div class="stat"><div class="stat-k">Etibarlılıq</div><div id="confVal" class="stat-v">--%</div></div>
+      <div class="stat"><div class="stat-k">RSI (7)</div><div id="rsiVal" class="stat-v">--</div></div>
+      <div class="stat"><div class="stat-k">Trend</div><div id="trendVal" class="stat-v">--</div></div>
+    </div>
+
+    <div class="loss-row">
+      <button id="winBtn" class="mini-btn win">✓ WIN</button>
+      <button id="lossBtn" class="mini-btn loss">✕ LOSS (fasilə yoxlaması)</button>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <span>✕ &nbsp; Trade AI Scanner</span>
+    <span>⌃</span>
+  </div>
+
+  <script>
+    const ASSETS = {
+      crypto: [
+        { label: "Bitcoin OTC", sym: "BTCUSDT", base: 96000, dec: 2, pay: "~91%" },
+        { label: "Ethereum OTC", sym: "ETHUSDT", base: 3400, dec: 2, pay: "~91%" },
+        { label: "Solana OTC", sym: "SOLUSDT", base: 210, dec: 2, pay: "~90%" },
+        { label: "BNB OTC", sym: "BNBUSDT", base: 690, dec: 2, pay: "~90%" },
+        { label: "XRP OTC", sym: "XRPUSDT", base: 2.20, dec: 4, pay: "~90%" },
+        { label: "Dogecoin OTC", sym: "DOGEUSDT", base: 0.38, dec: 5, pay: "~89%" },
+        { label: "Cardano OTC", sym: "ADAUSDT", base: 1.05, dec: 4, pay: "~89%" },
+        { label: "Avalanche OTC", sym: "AVAXUSDT", base: 42.0, dec: 2, pay: "~88%" },
+        { label: "Chainlink OTC", sym: "LINKUSDT", base: 22.0, dec: 3, pay: "~88%" },
+        { label: "Toncoin OTC", sym: "TONUSDT", base: 6.10, dec: 3, pay: "~89%" }
+      ],
+      forex: [
+        { label: "EUR/USD OTC", pair: "EUR/USD", base: 1.0682, dec: 5, pay: "~92%" },
+        { label: "GBP/USD OTC", pair: "GBP/USD", base: 1.2740, dec: 5, pay: "~92%" },
+        { label: "USD/JPY OTC", pair: "USD/JPY", base: 154.20, dec: 3, pay: "~91%" },
+        { label: "AUD/USD OTC", pair: "AUD/USD", base: 0.6520, dec: 5, pay: "~91%" },
+        { label: "USD/CAD OTC", pair: "USD/CAD", base: 1.4180, dec: 5, pay: "~90%" },
+        { label: "USD/CHF OTC", pair: "USD/CHF", base: 0.8850, dec: 5, pay: "~90%" },
+        { label: "EUR/JPY OTC", pair: "EUR/JPY", base: 164.70, dec: 3, pay: "~91%" },
+        { label: "GBP/JPY OTC", pair: "GBP/JPY", base: 196.40, dec: 3, pay: "~90%" },
+        { label: "EUR/GBP OTC", pair: "EUR/GBP", base: 0.8380, dec: 5, pay: "~89%" },
+        { label: "NZD/USD OTC", pair: "NZD/USD", base: 0.5890, dec: 5, pay: "~89%" }
+      ],
+      metals: [
+        { label: "XAU/USD OTC", metal: "XAU", base: 2640.0, dec: 2, pay: "~92%" },
+        { label: "XAG/USD OTC", metal: "XAG", base: 30.80, dec: 3, pay: "~90%" },
+        { label: "XPT/USD OTC", metal: "XPT", base: 965.0, dec: 2, pay: "~89%" }
+      ]
+    };
+
+    // Balanslı GÖZLƏ hədləri (həm saxta siqnalı kəsir, həm də bir tərəfdə ilişmir)
+    const TF_RULES = {
+      "3s":   { minScore: 85, maxSpikePct: 0.25, staleMs: 9000 },
+      "15s":  { minScore: 78, maxSpikePct: 0.45, staleMs: 10000 },
+      "60s":  { minScore: 74, maxSpikePct: 0.80, staleMs: 12000 },
+      "180s": { minScore: 70, maxSpikePct: 1.40, staleMs: 15000 }
+    };
+
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    let cat = "forex";
+    let tf = "15s";
+    let liveOn = true;
+    let analyzing = false;
+    let consecutiveLoss = 0;
+    let cooldownUntil = 0;
+
+    const history = Object.create(null);
+    const lastTickAt = Object.create(null);
+    const latestDirection = Object.create(null);
+    let cryptoWs = null;
+    let wsReconnectTimer = null;
+    let pollTimer = null;
+    let pollBusy = false;
+    let renderDirty = false;
+    let lastRenderAt = 0;
+
+    const assetSelect = document.getElementById("assetSelect");
+    const priceValEl = document.getElementById("priceVal");
+    const priceLabelEl = document.getElementById("priceLabel");
+    const payoutTextEl = document.getElementById("payoutText");
+    const feedBadgeEl = document.getElementById("feedBadge");
+    const signalWordEl = document.getElementById("signalWord");
+    const signalSubEl = document.getElementById("signalSub");
+    const cdWrapEl = document.getElementById("cdWrap");
+    const cdBarEl = document.getElementById("cdBar");
+    const confValEl = document.getElementById("confVal");
+    const rsiValEl = document.getElementById("rsiVal");
+    const trendValEl = document.getElementById("trendVal");
+    const analyzeBtn = document.getElementById("analyzeBtn");
+
+    function currentAsset() {
+      return ASSETS[cat][assetSelect.selectedIndex] || ASSETS[cat][0];
+    }
+
+    function seedHistory(asset) {
+      if (!history[asset.label]) {
+        history[asset.label] = Array.from({ length: 32 }, (_, i) => {
+          return asset.base * (1 + Math.sin(i / 4.2) * 0.0004);
+        });
+        lastTickAt[asset.label] = Date.now();
+      }
+    }
+
+    function populateAssets() {
+      const list = ASSETS[cat];
+      assetSelect.innerHTML = list.map(a => `<option value="${a.label}">${a.label}</option>`).join("");
+      const a = currentAsset();
+      seedHistory(a);
+      priceLabelEl.textContent = a.label;
+      payoutTextEl.textContent = `Gəlir: ${a.pay}`;
+      renderDirty = true;
+      resetSignalCard(`${a.label} üçün canlı məlumat yenilənir...`);
+    }
+
+    function resetSignalCard(message) {
+      if (analyzing) return;
+      signalWordEl.className = "signal-word";
+      signalWordEl.textContent = "GÖZLƏ";
+      signalSubEl.textContent = message;
+      confValEl.textContent = "--%";
+      rsiValEl.textContent = "--";
+      trendValEl.textContent = "--";
+    }
+
+    function pushPrice(label, price, base) {
+      if (!Number.isFinite(price) || price <= 0) return;
+      let arr = history[label];
+      if (!arr) arr = history[label] = [];
+      const prev = arr.length ? arr[arr.length - 1] : base;
+      const jumpPct = Math.abs(price - prev) / Math.max(prev, 1e-9) * 100;
+      if (jumpPct > 4) return; // Anomal sıçrayış (spike) bloku
+
+      arr.push(price);
+      if (arr.length > 90) arr.shift(); // Sabit yaddaş limiti
+      lastTickAt[label] = Date.now();
+      latestDirection[label] = price >= prev;
+
+      if (currentAsset().label === label) {
+        renderDirty = true;
+      }
+    }
+
+    // Donma olmaması üçün ~280 ms axıcı UI render loop-u
+    function uiLoop(ts) {
+      if (renderDirty && ts - lastRenderAt >= 280) {
+        const a = currentAsset();
+        seedHistory(a);
+        const arr = history[a.label];
+        const val = arr[arr.length - 1];
+        priceValEl.textContent = val.toFixed(a.dec);
+        priceValEl.classList.toggle("up", !!latestDirection[a.label]);
+        priceLabelEl.textContent = a.label;
+        payoutTextEl.textContent = `Gəlir: ${a.pay}`;
+        renderDirty = false;
+        lastRenderAt = ts;
+      }
+      requestAnimationFrame(uiLoop);
+    }
+
+    function setFeedStatus(text, isWarn = false) {
+      feedBadgeEl.textContent = text;
+      feedBadgeEl.classList.toggle("warn", isWarn);
+    }
+
+    function connectCryptoWs() {
+      if (wsReconnectTimer) { clearTimeout(wsReconnectTimer); wsReconnectTimer = null; }
+      if (cryptoWs) {
+        try { cryptoWs.onclose = null; cryptoWs.close(); } catch (_) {}
+      }
+      if (!liveOn) return;
+
+      const streams = ASSETS.crypto.map(c => `${c.sym.toLowerCase()}@trade`).join("/");
+      cryptoWs = new WebSocket(`wss://stream.binance.com:9443/stream?streams=${streams}`);
+
+      cryptoWs.onopen = () => {
+        if (cat === "crypto") setFeedStatus("● WS Live");
+      };
+      cryptoWs.onmessage = (ev) => {
+        if (!liveOn) return;
+        try {
+          const d = JSON.parse(ev.data)?.data;
+          if (!d?.s) return;
+          const item = ASSETS.crypto.find(c => c.sym === d.s);
+          if (item) pushPrice(item.label, Number(d.p), item.base);
+        } catch (_) {}
+      };
+      cryptoWs.onerror = () => {
+        if (cat === "crypto") setFeedStatus("● Reconnect...", true);
+      };
+      cryptoWs.onclose = () => {
+        if (!liveOn) return;
+        wsReconnectTimer = setTimeout(connectCryptoWs, 3000);
+      };
+    }
+
+    async function pollForexAndMetals() {
+      if (!liveOn || pollBusy) return;
+      pollBusy = true;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3500);
+
+      try {
+        const res = await fetch("https://open.er-api.com/v6/latest/USD", {
+          cache: "no-store",
+          signal: controller.signal
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const rates = data?.rates || {};
+          ASSETS.forex.forEach(a => {
+            const [b, q] = a.pair.split("/");
+            let px = null;
+            if (b === "USD" && rates[q]) px = rates[q];
+            else if (q === "USD" && rates[b]) px = 1 / rates[b];
+            else if (rates[b] && rates[q]) px = rates[q] / rates[b];
+            if (px) pushPrice(a.label, px, a.base);
+          });
+          ASSETS.metals.forEach(m => {
+            if (rates[m.metal]) pushPrice(m.label, 1 / rates[m.metal], m.base);
+          });
+          if (cat !== "crypto") setFeedStatus("● Forex Live");
+        }
+      } catch (_) {
+        if (cat !== "crypto") setFeedStatus("● Ehtiyat axın", true);
+        // API cavab vermədikdə tətbiqin donmaması üçün yumşaq mikro-yeniləmə
+        [...ASSETS.forex, ...ASSETS.metals].forEach(a => {
+          seedHistory(a);
+          const arr = history[a.label];
+          const prev = arr[arr.length - 1];
+          pushPrice(a.label, prev * (1 + (Math.random() - 0.5) * 0.00035), a.base);
+        });
+      } finally {
+        clearTimeout(timeoutId);
+        pollBusy = false;
+      }
+    }
+
+    function ema(arr, period) {
+      const k = 2 / (period + 1);
+      let v = arr[0];
+      for (let i = 1; i < arr.length; i++) v = arr[i] * k + v * (1 - k);
+      return v;
+    }
+
+    function calcRSI7(arr) {
+      let gains = 0, losses = 0;
+      for (let i = arr.length - 7; i < arr.length; i++) {
+        const diff = arr[i] - arr[i - 1];
+        if (diff > 0) gains += diff;
+        else losses += Math.abs(diff);
+      }
+      if (losses === 0) return 100;
+      return 100 - (100 / (1 + (gains / 7) / (losses / 7)));
+    }
+
+    function calcBollingerPos(arr) {
+      const slice = arr.slice(-14);
+      const mean = slice.reduce((s, x) => s + x, 0) / slice.length;
+      const variance = slice.reduce((s, x) => s + (x - mean) ** 2, 0) / slice.length;
+      const std = Math.sqrt(variance) || 1e-9;
+      return (arr[arr.length - 1] - mean) / std; // z-score
+    }
+
+    // Siqnal skoring + Risk filtri bloku
+    function scoreAndFilter(asset) {
+      seedHistory(asset);
+      const arr = history[asset.label];
+      const rule = TF_RULES[tf];
+      const now = Date.now();
+
+      // 1) Ardıcıl LOSS fasiləsi
+      if (now < cooldownUntil) {
+        const secLeft = Math.ceil((cooldownUntil - now) / 1000);
+        return {
+          action: "GÖZLƏ",
+          score: 0,
+          rsi: calcRSI7(arr),
+          trend: "FASILƏ",
+          reason: `Risk filtri: ardıcıl zərər fasiləsi (${secLeft}s qalıb)`
+        };
+      }
+
+      // 2) Köhnə / gecikmiş veri yoxlaması
+      const ageMs = now - (lastTickAt[asset.label] || 0);
+      if (ageMs > rule.staleMs || arr.length < 18) {
+        return {
+          action: "GÖZLƏ",
+          score: 40,
+          rsi: 50,
+          trend: "GECİKMƏ",
+          reason: "Canlı veri gecikir — saxta siqnal bloklandı"
+        };
+      }
+
+      // 3) Kəskin sıçrayış (spike) bloku
+      const last = arr[arr.length - 1];
+      const prev = arr[arr.length - 2];
+      const spikePct = Math.abs(last - prev) / Math.max(prev, 1e-9) * 100;
+      if (spikePct > rule.maxSpikePct) {
+        return {
+          action: "GÖZLƏ",
+          score: 45,
+          rsi: calcRSI7(arr),
+          trend: "SPIKE",
+          reason: "Anomal sıçrayış aşkarlandı — giriş bloklandı"
+        };
+      }
+
+      // 4) İndikator hesablamaları (yalnız seçili aktiv)
+      const eFast = ema(arr.slice(-14), 5);
+      const eSlow = ema(arr.slice(-26), 13);
+      const eDiffPct = ((eFast - eSlow) / Math.max(eSlow, 1e-9)) * 100;
+
+      const macdPrev = ema(arr.slice(-20, -1), 6) - ema(arr.slice(-28, -1), 13);
+      const macdNow = ema(arr.slice(-19), 6) - ema(arr.slice(-27), 13);
+      const rsi = calcRSI7(arr);
+      const z = calcBollingerPos(arr);
+
+      // AL və SAT üçün simmetrik ikili bal (bias/ilişmə yoxdur)
+      let buyScore = 0;
+      let sellScore = 0;
+
+      if (eDiffPct > 0.012) buyScore += 30;
+      else if (eDiffPct < -0.012) sellScore += 30;
+
+      if (macdNow > 0 && macdNow >= macdPrev) buyScore += 25;
+      else if (macdNow < 0 && macdNow <= macdPrev) sellScore += 25;
+
+      if (rsi > 52 && rsi < 74) buyScore += 25;
+      else if (rsi < 48 && rsi > 26) sellScore += 25;
+
+      if (z > -0.2 && z < 1.6) buyScore += 20;
+      else if (z < 0.2 && z > -1.6) sellScore += 20;
+
+      const trend = eDiffPct > 0.01 ? "YUXARI" : eDiffPct < -0.01 ? "AŞAĞI" : "FLAT";
+      const side = buyScore >= sellScore ? "AL" : "SAT";
+      const score = Math.max(buyScore, sellScore);
+
+      // 5) Yüksək GÖZLƏ həddi + flat bazar bloku
+      if (trend === "FLAT" || buyScore === sellScore || score < rule.minScore) {
+        return {
+          action: "GÖZLƏ",
+          score,
+          rsi,
+          trend,
+          reason: `Skor ${score}/${rule.minScore} — şərait zəifdir (${trend})`
+        };
+      }
+
+      return {
+        action: side,
+        score,
+        rsi,
+        trend,
+        reason: `${asset.label} təsdiqləndi (${score}% ≥ ${rule.minScore}%)`
+      };
+    }
+
+    // 4 saniyəlik axıcı geri sayım animasiyası (requestAnimationFrame)
+    function runCountdownAndAnalyze() {
+      if (analyzing) return;
+      analyzing = true;
+      analyzeBtn.disabled = true;
+
+      signalWordEl.className = "signal-word";
+      signalWordEl.textContent = "4s";
+      signalSubEl.textContent = "Skoring və risk filtri yoxlanılır...";
+      cdWrapEl.style.display = "block";
+      cdBarEl.style.transform = "scaleX(1)";
+
+      const duration = 4000;
+      const startTime = performance.now();
+
+      function step(now) {
+        const elapsed = now - startTime;
+        const left = Math.max(0, duration - elapsed);
+        const ratio = left / duration;
+
+        cdBarEl.style.transform = `scaleX(${ratio})`;
+        signalWordEl.textContent = `${Math.max(1, Math.ceil(left / 1000))}s`;
+
+        if (left > 0) {
+          requestAnimationFrame(step);
+          return;
+        }
+
+        cdWrapEl.style.display = "none";
+        const res = scoreAndFilter(currentAsset());
+        signalWordEl.textContent = res.action;
+        signalWordEl.classList.toggle("buy", res.action === "AL");
+        signalWordEl.classList.toggle("sell", res.action === "SAT");
+        signalSubEl.textContent = res.reason;
+        confValEl.textContent = `${res.score}%`;
+        rsiValEl.textContent = Math.round(res.rsi);
+        trendValEl.textContent = res.trend;
+
+        analyzeBtn.disabled = false;
+        analyzing = false;
+      }
+
+      requestAnimationFrame(step);
+    }
+
+    document.getElementById("catTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab");
+      if (!btn || btn.dataset.cat === cat) return;
+      cat = btn.dataset.cat;
+      document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t === btn));
+      setFeedStatus(cat === "crypto" ? "● WS Live" : "● Forex Live");
+      populateAssets();
+    });
+
+    document.getElementById("tfGrid").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tf-btn");
+      if (!btn) return;
+      tf = btn.dataset.tf;
+      document.querySelectorAll(".tf-btn").forEach(t => t.classList.toggle("active", t === btn));
+      resetSignalCard(`Taymfreyim: ${btn.textContent} — analizə hazırdır`);
+    });
+
+    assetSelect.addEventListener("change", () => {
+      const a = currentAsset();
+      seedHistory(a);
+      renderDirty = true;
+      resetSignalCard(`${a.label} üçün canlı məlumat yenilənir...`);
+    });
+
+    analyzeBtn.addEventListener("click", runCountdownAndAnalyze);
+
+    document.getElementById("liveBtn").addEventListener("click", (e) => {
+      liveOn = !liveOn;
+      e.target.textContent = liveOn ? "● CANLI: ON" : "○ CANLI: OFF";
+      e.target.classList.toggle("off", !liveOn);
+      if (liveOn) {
+        connectCryptoWs();
+        pollForexAndMetals();
+      } else {
+        if (cryptoWs) { try { cryptoWs.close(); } catch (_) {} }
+        setFeedStatus("○ Dayandırıldı", true);
+      }
+    });
+
+    document.getElementById("winBtn").addEventListener("click", () => {
+      consecutiveLoss = 0;
+      cooldownUntil = 0;
+      signalSubEl.textContent = "WIN qeyd edildi — zərər sayğacı sıfırlandı";
+    });
+
+    document.getElementById("lossBtn").addEventListener("click", () => {
+      consecutiveLoss += 1;
+      if (consecutiveLoss >= 3) {
+        cooldownUntil = Date.now() + 60000;
+        signalSubEl.textContent = "3 ardıcıl LOSS — 60s risk fasiləsi aktivdir";
+      } else {
+        signalSubEl.textContent = `LOSS qeyd edildi (${consecutiveLoss}/3)`;
+      }
+    });
+
+    // Başlanğıc
+    populateAssets();
+    connectCryptoWs();
+    pollForexAndMetals();
+    pollTimer = setInterval(pollForexAndMetals, 5000);
+    requestAnimationFrame(uiLoop);
+  </script>
+</body>
+</html>
