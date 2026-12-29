@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trade AI Pro</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;font-family:system-ui,sans-serif}
+body{background:#07130d;color:#eafff2;padding:14px}
+.box{background:#0d2016;border:1px solid #1d4a32;border-radius:18px;padding:16px;margin-bottom:12px}
+.row{display:flex;gap:6px;margin:10px 0}
+button,select,input{background:#0a1a11;color:#eafff2;border:1px solid #1d4a32;border-radius:12px;padding:12px 4px;font-size:15px;width:100%}
+button.on{border-color:#19c96b;color:#19c96b}
+#go{background:#19c96b;color:#04150b;font-weight:700;font-size:19px}
+#go:disabled{opacity:.5}
+#res{text-align:center;font-size:52px;font-weight:800}
+#pick{text-align:left;padding:12px}
+#panel{display:none;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+#panel.open{display:grid}
+#ring{display:none;width:130px;height:130px;margin:0 auto;border-radius:50%;place-items:center;font-size:54px;font-weight:800;background:radial-gradient(#0d2016 58%,transparent 60%),conic-gradient(#19c96b var(--p),#1d4a32 0);box-shadow:0 0 30px #19c96b66}
+#ring.run{display:grid;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.07);box-shadow:0 0 50px #19c96baa}}
+#info{font-size:13px;color:#9bbfa9;white-space:pre-line;text-align:center}
+</style>
+</head>
+<body>
+<div class="box"><h2>⚡ Trade AI Pro</h2><small>EMA + RSI + MACD + Bollinger</small></div>
+<div class="box">
+  <div class="row" id="cats"></div>
+  <button id="pick"></button>
+  <div id="panel"></div>
+  <div class="row" id="tfs"></div>
+  <input id="key" placeholder="Twelve Data API açarı (valyuta/metal üçün)">
+  <div class="row"><button id="go">🚀 Analiz et</button></div>
+</div>
+<div class="box"><div id="ring"></div><div id="res">—</div><div id="info">Aktiv və vaxt seç</div></div>
+<script>
+// src: b = Binance (açarsız, saniyəlik), t = Twelve Data (açar lazım, min. 1 dəq)
+const ASSETS={
+ "Kriptolar":"BTC ETH SOL XRP BNB DOGE ADA TRX LTC LINK AVAX DOT".split(" ").map(x=>[x+"/USDT","b",x+"USDT"]),
+ "Valyutalar":[["EUR/USDT (EUR/USD-yə yaxın)","b","EURUSDT"],["EUR/USD","t","EUR/USD"],["GBP/USD","t","GBP/USD"],["USD/JPY","t","USD/JPY"]],
+ "Metallar":[["PAXG/USDT (qızıla yaxın)","b","PAXGUSDT"],["XAU/USD Qızıl","t","XAU/USD"],["XAG/USD Gümüş","t","XAG/USD"]]
+};
+const TFS=[["3 san",3],["15 san",15],["30 san",30],["1 dəq",60],["3 dəq",180]];
+let cat="Kriptolar",tf=60,sel=0,busy=false;
+const $=id=>document.getElementById(id);
+
+async function getJSON(url){
+  const r=await fetch(url);
+  if(!r.ok) throw new Error("Data xətası "+r.status);
+  return r.json();
+}
+// kiçik şamları böyüyə birləşdirir, yarımçıq şamı atır
+function group(data,sec,now){
+  const out=[];
+  for(const [t,c] of data){
+    const k=Math.floor(t/(sec*1000))*sec*1000;
+    if(out.length && out[out.length-1].k===k) out[out.length-1].c=c;
+    else out.push({k,c});
+  }
+  return out.filter(x=>x.k+sec*1000<=now);
+}
+async function binance(sym,sec){
+  const base=sec<60?"1s":sec===60?"1m":"3m";
+  const pages=sec<60?Math.ceil(sec*200/1000):1;
+  let all=[],end="";
+  for(let i=0;i<pages;i++){
+    const d=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=${sym}&interval=${base}&limit=1000${end}`);
+    if(!d.length) break;
+    all=d.map(x=>[x[0],+x[4]]).concat(all);
+    end="&endTime="+(d[0][0]-1);
+  }
+  return group(all,sec,Date.now());
+}
+async function twelve(sym,sec,key){
+  if(sec<60) throw new Error("Valyuta/metalda saniyəlik data yoxdur.\n1 və ya 3 dəq seç.");
+  if(!key) throw new Error("Twelve Data API açarını yaz (twelvedata.com)");
+  const d=await getJSON(`https://api.twelvedata.com/time_series?symbol=${sym}&interval=1min&outputsize=1500&timezone=UTC&apikey=${encodeURIComponent(key)}`);
+  if(!d.values) throw new Error(d.message||"Data gəlmədi");
+  const rows=d.values.map(v=>[Date.parse(v.datetime.replace(" ","T")+"Z"),+v.close]).reverse();
+  return group(rows,sec,Date.now());
+}
+
+function ema(a,n){const k=2/(n+1);let e=a[0];return a.map(v=>e=v*k+e*(1-k));}
+// hər şam üçün siqnal: yalnız həmin ana qədərki qiymətlərdən istifadə edir
+function signals(c){
+  const f=ema(c,9),s=ema(c,21),m12=ema(c,12),m26=ema(c,26);
+  const macd=c.map((_,i)=>m12[i]-m26[i]),sig=ema(macd,9);
+  return c.map((p,i)=>{
+    if(i<35) return 0;
+    let up=0,dn=0;
+    for(let j=i-13;j<=i;j++){const d=c[j]-c[j-1];d>0?up+=d:dn-=d;}
+    const rsi=up+dn?100*up/(up+dn):50;
+    const w=c.slice(i-19,i+1),mid=w.reduce((a,b)=>a+b)/20;
+    const sd=Math.sqrt(w.reduce((a,b)=>a+(b-mid)**2,0)/20);
+    if(!sd) return 0; // bazar hərəkətsizdir
+    let score=0;
+    score+=f[i]>s[i]?1:f[i]<s[i]?-1:0;
+    score+=macd[i]>sig[i]?1:macd[i]<sig[i]?-1:0;
+    score+=rsi>50&&rsi<70?1:rsi<50&&rsi>30?-1:0;
+    if(p>mid+2*sd) score-=1;
+    if(p<mid-2*sd) score+=1;
+    score+=Math.sign(p-c[i-3]); // son 3 şamın istiqaməti
+    return Math.sign(score);
+  });
+}
+function backtest(c,sg){
+  let win=0,n=0;
+  for(let i=35;i<c.length-1;i++){
+    if(!sg[i]) continue;
+    n++; // bərabər bağlanma uduş sayılmır
+    if((c[i+1]-c[i])*sg[i]>0) win++;
+  }
+  return {n,rate:n?100*win/n:0};
+}
+function analyze(c){
+  const sg=signals(c);
+  return {dir:sg[sg.length-1],price:c[c.length-1],...backtest(c,sg)};
+}
+
+function show(text,color,info){$("res").textContent=text;$("res").style.color=color;$("info").textContent=info;}
+function buttons(box,items,isOn,click){
+  $(box).innerHTML="";
+  for(const it of items){
+    const b=document.createElement("button");
+    b.textContent=it[0];
+    if(isOn(it)) b.className="on";
+    b.onclick=()=>{if(busy)return;click(it);draw();};
+    $(box).appendChild(b);
+  }
+}
+function drawPanel(){
+  $("pick").textContent=ASSETS[cat][sel][0]+"  ▼";
+  buttons("panel",ASSETS[cat].map((a,i)=>[a[0].replace("/USDT",""),i]),x=>x[1]===sel,x=>{sel=x[1];$("panel").className="";});
+}
+function draw(){
+  buttons("cats",Object.keys(ASSETS).map(k=>[k]),i=>i[0]===cat,i=>{cat=i[0];sel=0;$("panel").className="";});
+  buttons("tfs",TFS,i=>i[1]===tf,i=>{tf=i[1];});
+  drawPanel();
+  show("—","#eafff2","Analiz et düyməsinə bas");
+}
+function countdown(n){
+  return new Promise(done=>{
+    const el=$("ring"),end=Date.now()+n*1000;
+    el.className="run";
+    const t=setInterval(()=>{
+      const left=Math.max(0,end-Date.now());
+      el.textContent=Math.ceil(left/1000);
+      el.style.setProperty("--p",(100-left/(n*10))+"%");
+      if(!left){clearInterval(t);el.className="";done();}
+    },50);
+  });
+}
+async function run(){
+  const [name,src,sym]=ASSETS[cat][sel];
+  const sec=tf,key=$("key").value.trim();
+  busy=true;$("go").disabled=true;$("panel").className="";
+  show("","#eafff2","Analiz edilir");
+  await countdown(5);
+  show("…","#eafff2","Canlı qiymətlər alınır");
+  try{
+    try{localStorage.setItem("tdkey",key);}catch(e){}
+    const bars=src==="b"?await binance(sym,sec):await twelve(sym,sec,key);
+    if(bars.length<60) throw new Error("Kifayət qədər data yoxdur");
+    if(Date.now()-bars[bars.length-1].k>sec*1000*3+60000) throw new Error("Data köhnədir (bazar bağlı ola bilər)");
+    const r=analyze(bars.map(b=>b.c));
+    const label=r.dir>0?["AL ⬆","#19c96b"]:r.dir<0?["SAT ⬇","#ff5c5c"]:["GÖZLƏ","#f4c02f"];
+    const hist=r.n<30?`Keçmiş siqnal azdır (${r.n}), nəticə etibarsızdır`
+      :`Keçmişdə: ${r.n} siqnalın ${r.rate.toFixed(1)}%-i tutub\n92% ödənişdə sıfıra çıxmaq üçün: 52.1%`;
+    show(label[0],label[1],`${name} · ${r.price}\n${hist}\nOTC qiymətlərinə aid deyil`);
+  }catch(e){show("XƏTA","#f4c02f",e.message);}
+  busy=false;$("go").disabled=false;
+}
+try{$("key").value=localStorage.getItem("tdkey")||"";}catch(e){}
+window.Telegram?.WebApp?.expand();
+$("go").onclick=run;
+$("pick").onclick=()=>{if(!busy)$("panel").classList.toggle("open");};
+draw();
+</script>
+</body>
+</html>
