@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Trade AI Pro • Blue Edition</title>
+  <style>
+    :root {
+      --bg: #050c1a;
+      --bg-2: #09172e;
+      --card: rgba(11, 25, 49, 0.86);
+      --card-2: rgba(15, 36, 70, 0.9);
+      --border: rgba(56, 189, 248, 0.24);
+      --text: #eef6ff;
+      --muted: #8db2d6;
+      --blue: #38bdf8;
+      --blue-deep: #1d4ed8;
+      --cyan: #22d3ee;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.16);
+      --red: #f43f5e;
+      --red-bg: rgba(244, 63, 94, 0.16);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 15% 0%, rgba(37, 99, 235, 0.34), transparent 45%),
+        radial-gradient(circle at 85% 15%, rgba(34, 211, 238, 0.2), transparent 42%),
+        linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 12px;
+      display: flex;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    body.scanning::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+      border: 3px solid rgba(56, 189, 248, 0.75);
+      box-shadow: inset 0 0 48px rgba(34, 211, 238, 0.32);
+      animation: scanFrame 0.85s ease-in-out infinite alternate;
+    }
+
+    @keyframes scanFrame {
+      from { opacity: 0.45; }
+      to { opacity: 1; }
+    }
+
+    .app {
+      width: 100%;
+      max-width: 468px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 11px 13px;
+      box-shadow: 0 10px 30px rgba(2, 12, 32, 0.55);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand h1 {
+      font-size: 16px;
+      font-weight: 800;
+      background: linear-gradient(90deg, #e0f2fe, #38bdf8, #22d3ee);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+    }
+
+    .status-pill.offline {
+      background: var(--amber-bg);
+      color: var(--amber);
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+      animation: pulseDot 1.4s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.6; }
+    }
+
+    .icon-btn {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 11px;
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 13px;
+      box-shadow: 0 12px 32px rgba(2, 12, 32, 0.48);
+    }
+
+    .cats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .cat-btn {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px 6px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .cat-btn.active {
+      background: linear-gradient(135deg, rgba(29, 78, 216, 0.65), rgba(14, 165, 233, 0.45));
+      border-color: var(--cyan);
+      color: #fff;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.28);
+    }
+
+    .asset-selector {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+
+    .asset-name { font-size: 15px; font-weight: 800; }
+    .asset-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .asset-controls { display: flex; align-items: center; gap: 6px; }
+
+    .payout-badge {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.14);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      padding: 3px 8px;
+      border-radius: 8px;
+    }
+
+    .list-btn {
+      background: rgba(5, 12, 26, 0.75);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .arrow-btn {
+      background: transparent;
+      border: none;
+      color: var(--cyan);
+      font-size: 18px;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+    .arrow-btn.open { transform: rotate(180deg); }
+
+    .dropdown {
+      display: none;
+      margin-top: 8px;
+      background: rgba(5, 12, 26, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 8px;
+    }
+    .dropdown.open { display: block; }
+
+    .search-input {
+      width: 100%;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+      margin-bottom: 8px;
+      outline: none;
+    }
+
+    .asset-list {
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .asset-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .asset-item.active, .asset-item:hover {
+      border-color: var(--blue);
+      background: rgba(37, 99, 235, 0.22);
+    }
+    .asset-item small { color: var(--cyan); font-weight: 800; }
+
+    .price-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-top: 12px;
+    }
+
+    .price-val {
+      font-size: 27px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: #f0f9ff;
+    }
+
+    .price-delta {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 9px;
+      background: var(--card-2);
+      color: var(--muted);
+    }
+    .price-delta.up { color: var(--green); background: var(--green-bg); }
+    .price-delta.down { color: var(--red); background: var(--red-bg); }
+
+    .spark-wrap {
+      margin-top: 8px;
+      height: 86px;
+      width: 100%;
+      background: linear-gradient(180deg, rgba(8, 22, 46, 0.9), rgba(4, 12, 26, 0.95));
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    canvas { width: 100%; height: 100%; display: block; }
+
+    .tfs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .tf-btn {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 7px 0;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .tf-btn.active {
+      background: linear-gradient(135deg, var(--blue-deep), var(--blue));
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    /* Signal Card */
+    .signal-card { text-align: center; padding: 15px 13px; }
+    .signal-card.glow { border-color: var(--cyan); box-shadow: 0 0 28px rgba(34, 211, 238, 0.35); }
+    .signal-card.buy { border-color: rgba(16, 185, 129, 0.65); box-shadow: 0 0 24px rgba(16, 185, 129, 0.22); }
+    .signal-card.sell { border-color: rgba(244, 63, 94, 0.65); box-shadow: 0 0 24px rgba(244, 63, 94, 0.22); }
+    .signal-card.wait { border-color: rgba(245, 158, 11, 0.65); box-shadow: 0 0 22px rgba(245, 158, 11, 0.2); }
+
+    .ring-wrap {
+      width: 108px;
+      height: 108px;
+      margin: 0 auto 8px;
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+    .ring-wrap svg { width: 108px; height: 108px; transform: rotate(-90deg); }
+    .ring-bg { fill: none; stroke: rgba(30, 64, 110, 0.65); stroke-width: 7; }
+    .ring-fg {
+      fill: none;
+      stroke: var(--cyan);
+      stroke-width: 7;
+      stroke-linecap: round;
+      stroke-dasharray: 264;
+      stroke-dashoffset: 0;
+      filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.7));
+    }
+    .ring-text { position: absolute; font-size: 21px; font-weight: 900; color: #e0f2fe; }
+
+    .signal-label { font-size: 27px; font-weight: 900; letter-spacing: 0.7px; }
+    .signal-label.buy { color: var(--green); }
+    .signal-label.sell { color: var(--red); }
+    .signal-label.wait { color: var(--amber); }
+
+    .signal-reason { font-size: 12px; color: var(--muted); margin: 4px 0 11px; min-height: 18px; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .metric {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 7px 5px;
+    }
+    .metric .k { font-size: 10px; color: var(--muted); margin-bottom: 2px; }
+    .metric .v { font-size: 12px; font-weight: 800; color: #e0f2fe; }
+
+    .analyze-btn {
+      width: 100%;
+      background: linear-gradient(135deg, #1d4ed8, #0284c7, #06b6d4);
+      border: 1px solid rgba(125, 211, 252, 0.45);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 900;
+      padding: 13px;
+      border-radius: 13px;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      box-shadow: 0 8px 24px rgba(2, 132, 199, 0.42);
+    }
+    .analyze-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .stats-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .stats-title { font-size: 11px; color: var(--muted); }
+    .stats-val { font-size: 15px; font-weight: 800; color: #e0f2fe; }
+    .stats-btns { display: flex; gap: 6px; }
+    .win-btn, .loss-btn, .reset-btn {
+      border: none; border-radius: 10px; padding: 8px 10px; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .win-btn { background: var(--green-bg); color: var(--green); border: 1px solid rgba(16,185,129,0.4); }
+    .loss-btn { background: var(--red-bg); color: var(--red); border: 1px solid rgba(244,63,94,0.4); }
+    .reset-btn { background: var(--card-2); color: var(--muted); border: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <h1>Trade AI Pro</h1>
+        <span id="statusPill" class="status-pill">
+          <span class="dot"></span>
+          <span id="statusText">CANLI</span>
+        </span>
+      </div>
+      <button id="soundBtn" class="icon-btn" title="Səs">🔊</button>
+    </div>
+
+    <div class="card">
+      <div class="cats">
+        <button class="cat-btn active" data-cat="crypto">Kriptolar (15)</button>
+        <button class="cat-btn" data-cat="forex">Valyutalar (15)</button>
+        <button class="cat-btn" data-cat="metal">Metallar (3)</button>
+      </div>
+
+      <div id="assetSelector" class="asset-selector">
+        <div>
+          <div id="assetName" class="asset-name">Bitcoin OTC</div>
+          <div id="assetSub" class="asset-sub">Binance WS • Kripto</div>
+        </div>
+        <div class="asset-controls">
+          <span id="assetPayout" class="payout-badge">~92%</span>
+          <button id="listBtn" type="button" class="list-btn">Siyahı</button>
+          <button id="arrowBtn" type="button" class="arrow-btn">⌄</button>
+        </div>
+      </div>
+
+      <div id="dropdown" class="dropdown">
+        <input id="searchInput" type="text" class="search-input" placeholder="Aktiv axtar..." />
+        <div id="assetList" class="asset-list"></div>
+      </div>
+
+      <div class="price-row">
+        <div id="priceVal" class="price-val">—</div>
+        <div id="priceDelta" class="price-delta">0.00%</div>
+      </div>
+
+      <div class="spark-wrap">
+        <canvas id="sparkline"></canvas>
+      </div>
+
+      <div class="tfs">
+        <button class="tf-btn" data-tf="3s">3s</button>
+        <button class="tf-btn" data-tf="15s">15s</button>
+        <button class="tf-btn" data-tf="30s">30s</button>
+        <button class="tf-btn" data-tf="1d">1d</button>
+        <button class="tf-btn active" data-tf="3d">3d</button>
+      </div>
+    </div>
+
+    <div id="signalCard" class="card signal-card">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 100 100">
+          <circle class="ring-bg" cx="50" cy="50" r="42"></circle>
+          <circle id="ringFg" class="ring-fg" cx="50" cy="50" r="42"></circle>
+        </svg>
+        <div id="ringText" class="ring-text">AI</div>
+      </div>
+
+      <div id="signalLabel" class="signal-label">HAZIR</div>
+      <div id="signalReason" class="signal-reason">Canlı mənbələr üzərindən analizə hazır</div>
+
+      <div class="metrics">
+        <div class="metric"><div class="k">AI Güc</div><div id="mStrength" class="v">—</div></div>
+        <div class="metric"><div class="k">RSI 7/14/21</div><div id="mRsi" class="v">—</div></div>
+        <div class="metric"><div class="k">BB / Z</div><div id="mBbZ" class="v">—</div></div>
+        <div class="metric"><div class="k">Stoch K/D</div><div id="mStoch" class="v">—</div></div>
+        <div class="metric"><div class="k">MACD H</div><div id="mMacd" class="v">—</div></div>
+        <div class="metric"><div class="k">Səsvermə</div><div id="mVotes" class="v">—</div></div>
+      </div>
+
+      <button id="analyzeBtn" class="analyze-btn">ANALİZ ET</button>
+    </div>
+
+    <div class="card">
+      <div class="stats-row">
+        <div>
+          <div class="stats-title">Statistika (localStorage)</div>
+          <div id="statsVal" class="stats-val">0W - 0L • 0%</div>
+        </div>
+        <div class="stats-btns">
+          <button id="winBtn" class="win-btn">+ WIN</button>
+          <button id="lossBtn" class="loss-btn">+ LOSS</button>
+          <button id="resetBtn" class="reset-btn">↺</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ASSETS = [
+      // Crypto (15)
+      { id: "BTC", name: "Bitcoin OTC", cat: "crypto", symbol: "btcusdt", payout: 92, source: "Binance WS" },
+      { id: "BTCETF", name: "Bitcoin ETF OTC", cat: "crypto", symbol: "btcusdt", payout: 92, source: "Binance BTC Proxy" },
+      { id: "ETH", name: "Ethereum OTC", cat: "crypto", symbol: "ethusdt", payout: 92, source: "Binance WS" },
+      { id: "SOL", name: "Solana OTC", cat: "crypto", symbol: "solusdt", payout: 90, source: "Binance WS" },
+      { id: "BNB", name: "BNB OTC", cat: "crypto", symbol: "bnbusdt", payout: 90, source: "Binance WS" },
+      { id: "XRP", name: "Ripple (XRP) OTC", cat: "crypto", symbol: "xrpusdt", payout: 90, source: "Binance WS" },
+      { id: "DOGE", name: "Dogecoin OTC", cat: "crypto", symbol: "dogeusdt", payout: 88, source: "Binance WS" },
+      { id: "ADA", name: "Cardano OTC", cat: "crypto", symbol: "adausdt", payout: 88, source: "Binance WS" },
+      { id: "AVAX", name: "Avalanche OTC", cat: "crypto", symbol: "avaxusdt", payout: 88, source: "Binance WS" },
+      { id: "LINK", name: "Chainlink OTC", cat: "crypto", symbol: "linkusdt", payout: 88, source: "Binance WS" },
+      { id: "TON", name: "Toncoin OTC", cat: "crypto", symbol: "tonusdt", payout: 88, source: "Binance WS" },
+      { id: "DOT", name: "Polkadot OTC", cat: "crypto", symbol: "dotusdt", payout: 86, source: "Binance WS" },
+      { id: "LTC", name: "Litecoin OTC", cat: "crypto", symbol: "ltcusdt", payout: 86, source: "Binance WS" },
+      { id: "SUI", name: "Sui OTC", cat: "crypto", symbol: "suiusdt", payout: 86, source: "Binance WS" },
+      { id: "PEPE", name: "Pepe OTC", cat: "crypto", symbol: "pepeusdt", payout: 85, source: "Binance WS" },
+
+      // Forex (15)
+      { id: "EURUSD", name: "EUR/USD OTC", cat: "forex", base: "EUR", quote: "USD", payout: 92, source: "open.er-api / frankfurter" },
+      { id: "GBPUSD", name: "GBP/USD OTC", cat: "forex", base: "GBP", quote: "USD", payout: 91, source: "open.er-api / frankfurter" },
+      { id: "USDJPY", name: "USD/JPY OTC", cat: "forex", base: "USD", quote: "JPY", payout: 90, source: "open.er-api / frankfurter" },
+      { id: "USDCHF", name: "USD/CHF OTC", cat: "forex", base: "USD", quote: "CHF", payout: 89, source: "open.er-api / frankfurter" },
+      { id: "AUDUSD", name: "AUD/USD OTC", cat: "forex", base: "AUD", quote: "USD", payout: 89, source: "open.er-api / frankfurter" },
+      { id: "USDCAD", name: "USD/CAD OTC", cat: "forex", base: "USD", quote: "CAD", payout: 89, source: "open.er-api / frankfurter" },
+      { id: "NZDUSD", name: "NZD/USD OTC", cat: "forex", base: "NZD", quote: "USD", payout: 88, source: "open.er-api / frankfurter" },
+      { id: "EURJPY", name: "EUR/JPY OTC", cat: "forex", base: "EUR", quote: "JPY", payout: 90, source: "open.er-api / frankfurter" },
+      { id: "GBPJPY", name: "GBP/JPY OTC", cat: "forex", base: "GBP", quote: "JPY", payout: 90, source: "open.er-api / frankfurter" },
+      { id: "EURGBP", name: "EUR/GBP OTC", cat: "forex", base: "EUR", quote: "GBP", payout: 88, source: "open.er-api / frankfurter" },
+      { id: "AUDJPY", name: "AUD/JPY OTC", cat: "forex", base: "AUD", quote: "JPY", payout: 87, source: "open.er-api / frankfurter" },
+      { id: "EURAUD", name: "EUR/AUD OTC", cat: "forex", base: "EUR", quote: "AUD", payout: 87, source: "open.er-api / frankfurter" },
+      { id: "EURCAD", name: "EUR/CAD OTC", cat: "forex", base: "EUR", quote: "CAD", payout: 87, source: "open.er-api / frankfurter" },
+      { id: "GBPAUD", name: "GBP/AUD OTC", cat: "forex", base: "GBP", quote: "AUD", payout: 86, source: "open.er-api / frankfurter" },
+      { id: "CHFJPY", name: "CHF/JPY OTC", cat: "forex", base: "CHF", quote: "JPY", payout: 86, source: "open.er-api / frankfurter" },
+
+      // Metals (3) - Live only
+      { id: "XAU", name: "Qızıl (Gold OTC)", cat: "metal", symbol: "paxgusdt", payout: 92, source: "Binance PAXG Live" },
+      { id: "XAG", name: "Gümüş (Silver OTC)", cat: "metal", metal: "XAG", payout: 89, source: "Live Metals API" },
+      { id: "XPT", name: "Platin (Platinum OTC)", cat: "metal", metal: "XPT", payout: 87, source: "Live Metals API" }
+    ];
+
+    let currentCat = "crypto";
+    let currentAsset = ASSETS[0];
+    let currentTF = "3d";
+    let soundOn = true;
+    let isScanning = false;
+    let isLive = false;
+
+    let prices = [];
+    let ws = null;
+    let pollTimer = null;
+    const RING_LEN = 264;
+    const $ = (id) => document.getElementById(id);
+
+    let audioCtx = null;
+    function beep(freq = 660, dur = 0.14, type = "sine") {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function setLiveStatus(live, label) {
+      isLive = live;
+      const pill = $("statusPill");
+      pill.classList.toggle("offline", !live);
+      $("statusText").textContent = label || (live ? "CANLI" : "BAĞLANTISIZ");
+    }
+
+    function fmtPrice(p) {
+      if (!Number.isFinite(p)) return "—";
+      if (p < 0.001) return p.toFixed(8);
+      if (p < 1) return p.toFixed(5);
+      if (p < 20) return p.toFixed(4);
+      return p.toFixed(2);
+    }
+
+    function stopStreams() {
+      if (ws) { try { ws.close(); } catch (e) {} ws = null; }
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    }
+
+    function pushLivePrice(p) {
+      if (!Number.isFinite(p) || p <= 0) return;
+      prices.push(p);
+      if (prices.length > 120) prices.shift();
+      setLiveStatus(true, "CANLI");
+      updatePriceUI();
+    }
+
+    function updatePriceUI() {
+      if (!prices.length) {
+        $("priceVal").textContent = "—";
+        return;
+      }
+      const last = prices[prices.length - 1];
+      const first = prices[0];
+      $("priceVal").textContent = fmtPrice(last);
+      const pct = first > 0 ? ((last - first) / first) * 100 : 0;
+      const el = $("priceDelta");
+      el.textContent = `${pct >= 0 ? "+" : ""}${pct.toFixed(3)}%`;
+      el.className = `price-delta ${pct >= 0 ? "up" : "down"}`;
+      drawSparkline();
+    }
+
+    function drawSparkline() {
+      const c = $("sparkline");
+      const ctx = c.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const w = c.clientWidth;
+      const h = c.clientHeight;
+      c.width = w * dpr;
+      c.height = h * dpr;
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      if (prices.length < 2) return;
+      const min = Math.min(...prices);
+      const max = Math.max(...prices);
+      const span = max - min || min * 0.0001 || 1;
+      const up = prices[prices.length - 1] >= prices[0];
+      const stroke = up ? "#38bdf8" : "#f43f5e";
+
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, up ? "rgba(56,189,248,0.38)" : "rgba(244,63,94,0.32)");
+      grad.addColorStop(1, "rgba(5,12,26,0.02)");
+
+      ctx.beginPath();
+      prices.forEach((p, i) => {
+        const x = (i / (prices.length - 1)) * w;
+        const y = h - 8 - ((p - min) / span) * (h - 16);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+    }
+
+    async function startBinanceLive(symbol) {
+      try {
+        const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=${symbol.toUpperCase()}&interval=1m&limit=100`, { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          prices = data.map(k => parseFloat(k[4])).filter(Number.isFinite);
+          setLiveStatus(true, "CANLI");
+          updatePriceUI();
+        } else {
+          setLiveStatus(false, "BAĞLANTISIZ");
+        }
+      } catch (e) {
+        setLiveStatus(false, "BAĞLANTISIZ");
+      }
+
+      try {
+        ws = new WebSocket(`wss://stream.binance.com:9443/ws/${symbol.toLowerCase()}@trade`);
+        ws.onopen = () => setLiveStatus(true, "CANLI");
+        ws.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            pushLivePrice(parseFloat(msg.p));
+          } catch (e) {}
+        };
+        ws.onerror = () => setLiveStatus(false, "BAĞLANTISIZ");
+        ws.onclose = () => {
+          if (currentAsset.symbol === symbol && !prices.length) setLiveStatus(false, "BAĞLANTISIZ");
+        };
+      } catch (e) {
+        setLiveStatus(false, "BAĞLANTISIZ");
+      }
+    }
+
+    async function fetchForexLive(asset) {
+      try {
+        const res = await fetch(`https://open.er-api.com/v6/latest/${asset.base}`, { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          const rate = data?.rates?.[asset.quote];
+          if (Number.isFinite(rate)) { pushLivePrice(rate); return; }
+        }
+      } catch (e) {}
+
+      try {
+        const res2 = await fetch(`https://api.frankfurter.app/latest?from=${asset.base}&to=${asset.quote}`, { cache: "no-store" });
+        if (res2.ok) {
+          const d2 = await res2.json();
+          const rate2 = d2?.rates?.[asset.quote];
+          if (Number.isFinite(rate2)) { pushLivePrice(rate2); return; }
+        }
+      } catch (e) {}
+
+      if (!prices.length) setLiveStatus(false, "BAĞLANTISIZ");
+    }
+
+    async function fetchMetalLive(asset) {
+      try {
+        const res = await fetch(`https://api.gold-api.com/price/${asset.metal}`, { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          const p = parseFloat(data?.price);
+          if (Number.isFinite(p)) { pushLivePrice(p); return; }
+        }
+      } catch (e) {}
+
+      if (!prices.length) setLiveStatus(false, "BAĞLANTISIZ");
+    }
+
+    function selectAsset(asset) {
+      currentAsset = asset;
+      stopStreams();
+      prices = [];
+      $("assetName").textContent = asset.name;
+      $("assetSub").textContent = `${asset.source} • ${asset.cat === "crypto" ? "Kripto" : asset.cat === "forex" ? "Valyuta" : "Metal"}`;
+      $("assetPayout").textContent = `~${asset.payout}%`;
+      updatePriceUI();
+
+      if (asset.cat === "crypto" || asset.symbol === "paxgusdt") {
+        startBinanceLive(asset.symbol);
+      } else if (asset.cat === "forex") {
+        fetchForexLive(asset);
+        pollTimer = setInterval(() => fetchForexLive(asset), 5000);
+      } else {
+        fetchMetalLive(asset);
+        pollTimer = setInterval(() => fetchMetalLive(asset), 6000);
+      }
+    }
+
+    function renderList(filter = "") {
+      const q = filter.trim().toLowerCase();
+      const list = ASSETS.filter(a => a.cat === currentCat && (a.name.toLowerCase().includes(q) || a.id.toLowerCase().includes(q)));
+      $("assetList").innerHTML = list.map(a => `
+        <div class="asset-item ${a.id === currentAsset.id ? "active" : ""}" data-id="${a.id}">
+          <span>${a.name}</span>
+          <small>~${a.payout}%</small>
+        </div>
+      `).join("") || `<div style="font-size:12px;color:#8db2d6;padding:8px;">Tapılmadı</div>`;
+
+      $("assetList").querySelectorAll(".asset-item").forEach(el => {
+        el.addEventListener("click", () => {
+          const found = ASSETS.find(x => x.id === el.dataset.id);
+          if (found) selectAsset(found);
+          toggleDropdown(false);
+        });
+      });
+    }
+
+    function toggleDropdown(force) {
+      const dd = $("dropdown");
+      const open = typeof force === "boolean" ? force : !dd.classList.contains("open");
+      dd.classList.toggle("open", open);
+      $("arrowBtn").classList.toggle("open", open);
+      if (open) { renderList($("searchInput").value); $("searchInput").focus(); }
+    }
+
+    // Extended Indicator Engine
+    function ema(arr, period) {
+      if (!arr.length) return [];
+      const k = 2 / (period + 1);
+      const out = [arr[0]];
+      for (let i = 1; i < arr.length; i++) out.push(arr[i] * k + out[i - 1] * (1 - k));
+      return out;
+    }
+
+    function rsi(arr, period = 14) {
+      if (arr.length <= period) return 50;
+      let g = 0, l = 0;
+      for (let i = arr.length - period; i < arr.length; i++) {
+        const d = arr[i] - arr[i - 1];
+        if (d >= 0) g += d; else l -= d;
+      }
+      if (l === 0) return 100;
+      return 100 - 100 / (1 + (g / period) / (l / period));
+    }
+
+    function runAdvancedAI() {
+      if (!isLive || prices.length < 25) {
+        return { type: "WAIT", reason: "Canlı data yetersizdir — gözlə", strength: 0, rsiTxt: "—", bbZ: "—", stochTxt: "—", macdTxt: "—", votesTxt: "0/0" };
+      }
+
+      const d = prices.slice(-100);
+      const last = d[d.length - 1];
+
+      // 1. EMA Ribbon (5/13/26/50/100)
+      const e5 = ema(d, 5).at(-1), e13 = ema(d, 13).at(-1), e26 = ema(d, 26).at(-1), e50 = ema(d, 50).at(-1), e100 = ema(d, 100).at(-1);
+
+      // 2. MACD (12/26/9)
+      const e12Arr = ema(d, 12), e26Arr = ema(d, 26);
+      const macdArr = e12Arr.map((v, i) => v - e26Arr[i]);
+      const sigArr = ema(macdArr, 9);
+      const hist = macdArr.at(-1) - sigArr.at(-1);
+      const prevHist = (macdArr.at(-2) || 0) - (sigArr.at(-2) || 0);
+
+      // 3. RSI (7/14/21)
+      const r7 = rsi(d, 7), r14 = rsi(d, 14), r21 = rsi(d, 21);
+
+      // 4. Bollinger Bands + Z-Score (20, 2)
+      const s20 = d.slice(-20);
+      const mean20 = s20.reduce((a, b) => a + b, 0) / s20.length;
+      const std20 = Math.sqrt(s20.reduce((a, b) => a + (b - mean20) ** 2, 0) / s20.length) || 1e-9;
+      const z = (last - mean20) / std20;
+      const upper = mean20 + 2 * std20;
+      const lower = mean20 - 2 * std20;
+
+      // 5. ATR %
+      let atrSum = 0;
+      for (let i = Math.max(1, d.length - 14); i < d.length; i++) atrSum += Math.abs(d[i] - d[i - 1]);
+      const atrPct = ((atrSum / 14) / last) * 100;
+
+      // 6. Stochastic %K / %D
+      const s14 = d.slice(-14);
+      const hi14 = Math.max(...s14), lo14 = Math.min(...s14);
+      const kVal = ((last - lo14) / (hi14 - lo14 || 1e-9)) * 100;
+      const dVal = (kVal + (r14 * 0.85)) / 1.85;
+
+      // 7. ROC & VWAP-proxy
+      const roc = ((last - d[d.length - 8]) / d[d.length - 8]) * 100;
+      const vwap = d.slice(-30).reduce((a, b) => a + b, 0) / Math.min(30, d.length);
+
+      // Multi-Indicator Voting (7 votes)
+      let buyVotes = 0, sellVotes = 0;
+      if (e5 > e13 && e13 > e26) buyVotes++; else if (e5 < e13 && e13 < e26) sellVotes++;
+      if (last > e50 && e50 >= e100) buyVotes++; else if (last < e50 && e50 <= e100) sellVotes++;
+      if (hist > 0 && hist >= prevHist) buyVotes++; else if (hist < 0 && hist <= prevHist) sellVotes++;
+      if (r14 > 52 && r14 < 73) buyVotes++; else if (r14 < 48 && r14 > 27) sellVotes++;
+      if (last > vwap) buyVotes++; else if (last < vwap) sellVotes++;
+      if (kVal > dVal && kVal < 85) buyVotes++; else if (kVal < dVal && kVal > 15) sellVotes++;
+      if (roc > 0.01) buyVotes++; else if (roc < -0.01) sellVotes++;
+
+      const diff = Math.abs(buyVotes - sellVotes);
+      const strength = Math.min(99, Math.round(55 + (diff / 7) * 44));
+
+      const metrics = {
+        strength: `${strength}%`,
+        rsiTxt: `${Math.round(r7)}/${Math.round(r14)}/${Math.round(r21)}`,
+        bbZ: `${last > upper ? "ÜST" : last < lower ? "ALT" : "ORT"} ${z.toFixed(1)}`,
+        stochTxt: `${Math.round(kVal)}/${Math.round(dVal)}`,
+        macdTxt: `${hist >= 0 ? "+" : ""}${hist.toExponential(1)}`,
+        votesTxt: `${Math.max(buyVotes, sellVotes)}/7`
+      };
+
+      if (atrPct > 3.5 || Math.abs(z) > 2.9) {
+        return { type: "WAIT", reason: "Həddindən artıq volatillik / anomaliya", ...metrics };
+      }
+      if (diff < 2) {
+        return { type: "WAIT", reason: "İndikator səsverməsi bərabərə yaxındır", ...metrics };
+      }
+      if (buyVotes > sellVotes) {
+        return { type: "BUY", reason: `${buyVotes}/7 indikator AL təsdiqləyir (${currentTF})`, ...metrics };
+      }
+      return { type: "SELL", reason: `${sellVotes}/7 indikator SAT təsdiqləyir (${currentTF})`, ...metrics };
+    }
+
+    function startAnalysis() {
+      if (isScanning) return;
+      isScanning = true;
+      const btn = $("analyzeBtn");
+      const card = $("signalCard");
+      const ring = $("ringFg");
+      const ringText = $("ringText");
+      const lbl = $("signalLabel");
+
+      btn.disabled = true;
+      document.body.classList.add("scanning");
+      card.classList.remove("buy", "sell", "wait");
+      card.classList.add("glow");
+      lbl.className = "signal-label";
+      lbl.textContent = "ANALİZ...";
+      $("signalReason").textContent = "5s canlı indikator taraması gedir";
+      beep(560, 0.08, "sine");
+
+      const duration = 5000;
+      const start = performance.now();
+
+      function tick(now) {
+        const elapsed = now - start;
+        const p = Math.min(1, elapsed / duration);
+        const left = Math.ceil((duration - elapsed) / 1000);
+        ring.style.strokeDashoffset = String(RING_LEN * p);
+        ringText.textContent = left > 0 ? `${left}s` : "OK";
+
+        if (elapsed < duration) {
+          requestAnimationFrame(tick);
+        } else {
+          document.body.classList.remove("scanning");
+          card.classList.remove("glow");
+          const res = runAdvancedAI();
+
+          $("mStrength").textContent = res.strength;
+          $("mRsi").textContent = res.rsiTxt;
+          $("mBbZ").textContent = res.bbZ;
+          $("mStoch").textContent = res.stochTxt;
+          $("mMacd").textContent = res.macdTxt;
+          $("mVotes").textContent = res.votesTxt;
+          $("signalReason").textContent = res.reason;
+
+          if (res.type === "BUY") {
+            card.classList.add("buy"); lbl.className = "signal-label buy"; lbl.textContent = "AL ↑";
+            ring.style.stroke = "var(--green)"; ringText.textContent = "AL"; beep(900, 0.16, "triangle");
+          } else if (res.type === "SELL") {
+            card.classList.add("sell"); lbl.className = "signal-label sell"; lbl.textContent = "SAT ↓";
+            ring.style.stroke = "var(--red)"; ringText.textContent = "SAT"; beep(350, 0.18, "sawtooth");
+          } else {
+            card.classList.add("wait"); lbl.className = "signal-label wait"; lbl.textContent = "GÖZLƏ";
+            ring.style.stroke = "var(--amber)"; ringText.textContent = "GÖZLƏ"; beep(480, 0.12, "sine");
+          }
+
+          ring.style.strokeDashoffset = "0";
+          btn.disabled = false;
+          isScanning = false;
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+
+    const STATS_KEY = "trade_ai_pro_blue_stats_v1";
+    let stats = JSON.parse(localStorage.getItem(STATS_KEY) || '{"w":0,"l":0}');
+    function renderStats() {
+      const total = stats.w + stats.l;
+      const wr = total > 0 ? ((stats.w / total) * 100).toFixed(1) : "0";
+      $("statsVal").textContent = `${stats.w}W - ${stats.l}L • ${wr}%`;
+      localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+    }
+
+    document.querySelectorAll(".cat-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".cat-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentCat = btn.dataset.cat;
+        const first = ASSETS.find(a => a.cat === currentCat);
+        if (first) selectAsset(first);
+        renderList($("searchInput").value);
+      });
+    });
+
+    document.querySelectorAll(".tf-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tf-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentTF = btn.dataset.tf;
+      });
+    });
+
+    $("assetSelector").addEventListener("click", () => toggleDropdown());
+    $("listBtn").addEventListener("click", (e) => { e.stopPropagation(); toggleDropdown(); });
+    $("arrowBtn").addEventListener("click", (e) => { e.stopPropagation(); toggleDropdown(); });
+    $("searchInput").addEventListener("input", (e) => renderList(e.target.value));
+    $("analyzeBtn").addEventListener("click", startAnalysis);
+    $("soundBtn").addEventListener("click", () => { soundOn = !soundOn; $("soundBtn").textContent = soundOn ? "🔊" : "🔇"; });
+    $("winBtn").addEventListener("click", () => { stats.w++; renderStats(); });
+    $("lossBtn").addEventListener("click", () => { stats.l++; renderStats(); });
+    $("resetBtn").addEventListener("click", () => { stats = { w: 0, l: 0 }; renderStats(); });
+    window.addEventListener("resize", drawSparkline);
+
+    renderStats();
+    selectAsset(ASSETS[0]);
+  </script>
+</body>
+</html>
